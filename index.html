@@ -3,1408 +3,948 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MagicCam Studio — Live Test Engine</title>
+  <title>MagicCam AI Studio — Pro V2 Engine</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Google MediaPipe AI (Local Browser Inference - Zero Server Cost) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
+  <!-- WebRTC Multi-Cam (PeerJS) & QR Generator -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
   <style>
     :root {
-      --bg-dark: #06080d;
-      --glass-bg: rgba(18, 22, 34, 0.72);
-      --glass-border: rgba(255, 255, 255, 0.1);
-      --glass-highlight: rgba(255, 255, 255, 0.05);
+      --bg: #05070c;
+      --glass: rgba(16, 20, 32, 0.78);
+      --border: rgba(255, 255, 255, 0.11);
       --accent: #3b82f6;
-      --accent-glow: rgba(59, 130, 246, 0.4);
+      --purple: #a855f7;
+      --cyan: #06b6d4;
       --danger: #ef4444;
       --success: #10b981;
-      --warning: #f59e0b;
-      --purple: #a855f7;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
 
     body {
-      background: radial-gradient(circle at top center, #111827 0%, var(--bg-dark) 70%);
-      color: var(--text-main);
+      background: radial-gradient(circle at top, #10172a 0%, var(--bg) 75%);
+      color: var(--text);
       min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow-x: hidden;
       padding-bottom: 92px;
+      overflow-x: hidden;
     }
 
-    /* Top Header */
+    /* Header */
     .top-bar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
       padding: 12px 16px;
-      background: rgba(6, 8, 13, 0.75);
+      background: rgba(5, 7, 12, 0.8);
       backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-bottom: 1px solid var(--glass-border);
+      border-bottom: 1px solid var(--border);
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
+    .brand { display: flex; align-items: center; gap: 10px; }
     .brand-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--purple));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 15px;
-      box-shadow: 0 0 15px var(--accent-glow);
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.4);
     }
+    .brand h1 { font-size: 14px; font-weight: 700; }
+    .brand span { font-size: 10.5px; color: var(--cyan); font-weight: 600; display: block; }
 
-    .brand-text h1 {
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
+    .top-actions { display: flex; align-items: center; gap: 7px; }
+    .pill {
+      display: flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px;
     }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .dot.live { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .dot.ai { background: var(--purple); box-shadow: 0 0 8px var(--purple); }
+    .dot.rec { background: var(--danger); box-shadow: 0 0 10px var(--danger); animation: pulse 1s infinite; }
 
-    .brand-text span {
-      font-size: 11px;
-      color: var(--text-muted);
-      display: block;
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .status-pill {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--glass-border);
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--text-muted);
-    }
-
-    .status-dot.live { background: var(--success); box-shadow: 0 0 8px var(--success); }
-    .status-dot.active { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
-    .status-dot.warn { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
     .icon-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      border: 1px solid var(--glass-border);
-      background: var(--glass-bg);
-      color: var(--text-main);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: 0.2s ease;
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--glass); color: var(--text); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
     }
-
-    .icon-btn:active { transform: scale(0.92); }
     .icon-btn.on { background: var(--accent); border-color: var(--accent); }
 
-    /* Main Stage */
-    .stage-wrapper {
-      width: 100%;
-      max-width: 760px;
-      margin: 14px auto 0;
-      padding: 0 14px;
+    /* Stage */
+    .stage-wrap { max-width: 820px; margin: 12px auto 0; padding: 0 12px; }
+    .stage {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 46dvh;
+      background: #000; border-radius: 20px; overflow: hidden;
+      border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(0,0,0,0.7);
     }
+    canvas#outputCanvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+    video.hidden { position: fixed; top: -9999px; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
-    .camera-stage {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      max-height: 48dvh;
-      background: #000;
-      border-radius: 20px;
-      overflow: hidden;
-      border: 1px solid var(--glass-border);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    /* Overlays */
+    .overlay {
+      position: absolute; inset: 0; background: rgba(5, 7, 12, 0.88);
+      backdrop-filter: blur(12px); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 20px; z-index: 15;
     }
-
-    canvas#outputCanvas {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    /* Hidden Source Elements */
-    video.hidden-source {
-      position: fixed;
-      top: -9999px;
-      left: -9999px;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    /* Start Overlay */
-    .start-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(6, 8, 13, 0.88);
-      backdrop-filter: blur(12px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      z-index: 15;
-    }
-
-    .start-overlay.hidden { display: none; }
-
-    .start-overlay i.hero-icon {
-      font-size: 38px;
-      color: var(--accent);
-      margin-bottom: 14px;
-    }
-
-    .start-overlay h2 {
-      font-size: 18px;
-      margin-bottom: 6px;
-    }
-
-    .start-overlay p {
-      font-size: 13px;
-      color: var(--text-muted);
-      max-width: 280px;
-      margin-bottom: 20px;
-      line-height: 1.5;
-    }
+    .overlay.hidden { display: none; }
+    .overlay i.hero { font-size: 36px; color: var(--cyan); margin-bottom: 12px; }
+    .overlay h2 { font-size: 17px; margin-bottom: 6px; }
+    .overlay p { font-size: 12.5px; color: var(--muted); max-width: 300px; margin-bottom: 18px; line-height: 1.5; }
 
     .primary-btn {
-      padding: 12px 24px;
-      border-radius: 14px;
-      border: none;
+      padding: 12px 22px; border-radius: 14px; border: none;
       background: linear-gradient(135deg, var(--accent), var(--purple));
-      color: #fff;
-      font-size: 14px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      box-shadow: 0 8px 25px var(--accent-glow);
-      transition: 0.2s;
+      color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+      box-shadow: 0 8px 25px rgba(59, 130, 246, 0.35);
     }
 
-    .primary-btn:active { transform: scale(0.96); }
-
-    /* Countdown Overlay */
-    .countdown-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 12;
-      pointer-events: none;
+    .countdown {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.6);
+      display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 14;
     }
+    .countdown.show { display: flex; }
+    .countdown h1 { font-size: 64px; font-weight: 700; }
+    .countdown span { font-size: 13px; background: rgba(0,0,0,0.75); padding: 6px 14px; border-radius: 99px; margin-top: 6px; }
 
-    .countdown-overlay.show { display: flex; }
-
-    .countdown-number {
-      font-size: 64px;
-      font-weight: 700;
-      color: #fff;
-      text-shadow: 0 4px 20px rgba(0,0,0,0.8);
-    }
-
-    .countdown-label {
-      font-size: 13px;
-      background: rgba(0,0,0,0.7);
-      padding: 6px 14px;
-      border-radius: 999px;
-      margin-top: 8px;
-    }
-
-    /* Toast Notification */
+    /* Toast */
     .toast {
-      position: fixed;
-      top: 70px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-20px);
-      background: rgba(15, 23, 42, 0.95);
-      border: 1px solid var(--glass-border);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 500;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      opacity: 0;
-      pointer-events: none;
-      transition: 0.25s ease;
-      z-index: 50;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-      white-space: nowrap;
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-18px);
+      background: rgba(15, 23, 42, 0.96); border: 1px solid var(--border); color: #fff;
+      padding: 9px 15px; border-radius: 12px; font-size: 12px; font-weight: 500;
+      display: flex; align-items: center; gap: 8px; opacity: 0; pointer-events: none;
+      transition: 0.25s; z-index: 60; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Panels */
+    .panel-wrap { max-width: 820px; margin: 14px auto 0; padding: 0 12px; }
+    .tab-pane { display: none; animation: fadeUp 0.2s ease; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .sec-title {
+      font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 0.7px; margin-bottom: 10px; display: flex; justify-content: space-between;
     }
 
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+    .box {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; margin-bottom: 12px;
     }
+    .box-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .box-head h3 { font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+    .box p { font-size: 12px; color: var(--muted); line-height: 1.45; margin-bottom: 12px; }
 
-    /* Controls Panel */
-    .panel-container {
-      width: 100%;
-      max-width: 760px;
-      margin: 14px auto 0;
-      padding: 0 14px;
+    .badge { font-size: 9px; font-weight: 700; padding: 3px 7px; border-radius: 6px; text-transform: uppercase; }
+    .badge.ai { background: rgba(168, 85, 247, 0.2); color: #e9d5ff; }
+    .badge.pro { background: rgba(6, 182, 212, 0.2); color: #a5f3fc; }
+    .badge.rec { background: rgba(239, 68, 68, 0.2); color: #fecaca; }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.06);
+      color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 7px; transition: 0.18s;
     }
+    .btn:active { transform: scale(0.96); }
+    .btn.active, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.purple { background: var(--purple); border-color: var(--purple); color: #fff; }
+    .btn.cyan { background: var(--cyan); border-color: var(--cyan); color: #05070c; }
+    .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn:disabled { opacity: 0.4; pointer-events: none; }
 
-    .tab-content {
-      display: none;
-      animation: fadeIn 0.2s ease;
+    /* QR Box */
+    #qrContainer {
+      display: none; flex-direction: column; align-items: center; gap: 10px;
+      margin-top: 12px; padding: 16px; background: rgba(255,255,255,0.04);
+      border-radius: 14px; border: 1px dashed var(--cyan);
     }
+    #qrContainer.show { display: flex; }
+    #qrcode { background: #fff; padding: 10px; border-radius: 12px; }
+    .qr-link { font-size: 11px; color: var(--cyan); word-break: break-all; text-align: center; }
 
-    .tab-content.active { display: block; }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .section-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.7px;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .grid-cards {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    @media (min-width: 600px) {
-      .grid-cards { grid-template-columns: repeat(3, 1fr); }
-    }
-
-    .control-card {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      border-radius: 16px;
-      padding: 14px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      position: relative;
-      overflow: hidden;
-      text-align: left;
-      color: var(--text-main);
-    }
-
-    .control-card:active { transform: scale(0.96); }
-
-    .control-card.active {
-      background: rgba(59, 130, 246, 0.18);
-      border-color: var(--accent);
-      box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
-    }
-
-    .control-card.danger.active {
-      background: rgba(239, 68, 68, 0.18);
-      border-color: var(--danger);
-    }
-
-    .control-card.purple.active {
-      background: rgba(168, 85, 247, 0.18);
-      border-color: var(--purple);
-    }
-
-    .card-header {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .card-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: var(--glass-highlight);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 15px;
-      color: var(--text-main);
-    }
-
-    .control-card.active .card-icon {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .control-card.danger.active .card-icon { background: var(--danger); }
-    .control-card.purple.active .card-icon { background: var(--purple); }
-
-    .badge {
-      font-size: 9px;
-      font-weight: 700;
-      padding: 3px 6px;
-      border-radius: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-
-    .badge.free { background: rgba(16, 185, 129, 0.15); color: var(--success); }
-    .badge.pro { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
-
-    .card-title {
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .card-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      line-height: 1.3;
-    }
-
-    /* Slider Box */
-    .slider-box {
-      margin-top: 12px;
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      border-radius: 14px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .slider-box label {
-      font-size: 12px;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-
-    .slider-box input[type="range"] {
-      flex: 1;
-      accent-color: var(--accent);
-    }
-
-    /* Magic Action Box */
-    .magic-box {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      border-radius: 16px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-
-    .magic-box-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-
-    .magic-box-head h3 {
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .magic-box p {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 12px;
-      line-height: 1.45;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .action-btn {
-      flex: 1;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--glass-border);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text-main);
-      font-size: 12px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-
-    .action-btn:active { transform: scale(0.97); }
-    .action-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .action-btn.purple { background: var(--purple); border-color: var(--purple); color: #fff; }
-    .action-btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-    .action-btn:disabled { opacity: 0.45; pointer-events: none; }
-
-    .info-banner {
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 11.5px;
-      color: #fde68a;
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 12px;
-      line-height: 1.4;
-    }
-
-    /* Floating Capsule Navigation */
+    /* Bottom Floating Capsule Nav */
     .bottom-nav {
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 40;
-      background: rgba(15, 20, 32, 0.85);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 999px;
-      padding: 6px;
-      display: flex;
-      gap: 4px;
-      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7);
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 40;
+      background: rgba(14, 18, 30, 0.88); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 999px;
+      padding: 6px; display: flex; gap: 4px; box-shadow: 0 12px 35px rgba(0,0,0,0.75);
     }
-
-    .nav-item {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      cursor: pointer;
-      transition: 0.2s ease;
+    .nav-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 10px 14px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      display: flex; align-items: center; gap: 6px; cursor: pointer; transition: 0.2s;
     }
+    .nav-btn.active { background: var(--accent); color: #fff; }
 
-    .nav-item.active {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 4px 15px var(--accent-glow);
+    /* 2nd Phone Sender Mode UI */
+    .sender-screen {
+      display: none; min-height: 100dvh; flex-direction: column;
+      align-items: center; justify-content: center; padding: 24px; text-align: center;
     }
-
-    .nav-item i { font-size: 13px; }
+    .sender-screen.active { display: flex; }
+    .sender-video {
+      width: 100%; max-width: 380px; border-radius: 18px; border: 2px solid var(--cyan);
+      margin: 16px 0; background: #000;
+    }
   </style>
 </head>
 <body>
 
-  <!-- Top Bar -->
-  <header class="top-bar">
-    <div class="brand">
-      <div class="brand-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
-      <div class="brand-text">
-        <h1>MagicCam Studio</h1>
-        <span>Mobile Live Engine Test</span>
-      </div>
+  <!-- 2ND PHONE SENDER SCREEN (Auto-activates when QR is scanned) -->
+  <div class="sender-screen" id="senderScreen">
+    <div class="brand-icon" style="width:48px;height:48px;font-size:20px;margin-bottom:10px;">
+      <i class="fa-solid fa-satellite-dish"></i>
     </div>
-    <div class="top-actions">
-      <div class="status-pill">
-        <span class="status-dot" id="statusDot"></span>
-        <span id="statusText">OFF</span>
-      </div>
-      <button class="icon-btn" id="flipCamBtn" title="Switch Front/Back Camera">
-        <i class="fa-solid fa-camera-rotate"></i>
-      </button>
-      <button class="icon-btn on" id="mirrorBtn" title="Mirror Video">
-        <i class="fa-solid fa-left-right"></i>
-      </button>
-    </div>
-  </header>
+    <h2 id="senderTitle">Connecting 2nd Camera...</h2>
+    <p style="font-size:13px;color:var(--muted);margin-top:4px;" id="senderSub">Allow camera access to stream wirelessly to Main Studio.</p>
+    <video id="senderPreview" class="sender-video" autoplay playsinline muted></video>
+    <button class="primary-btn" id="senderFlipBtn"><i class="fa-solid fa-camera-rotate"></i> Flip Front / Back</button>
+  </div>
 
-  <!-- Toast -->
-  <div class="toast" id="toast"><i class="fa-solid fa-circle-info"></i><span id="toastMsg">Ready</span></div>
-
-  <!-- Hidden Source Videos -->
-  <video id="rawVideo" class="hidden-source" autoplay playsinline muted></video>
-  <video id="loopVideo" class="hidden-source" loop playsinline muted></video>
-
-  <!-- Camera Viewport -->
-  <main class="stage-wrapper">
-    <div class="camera-stage">
-      <canvas id="outputCanvas" width="1280" height="720"></canvas>
-
-      <!-- Countdown Overlay -->
-      <div class="countdown-overlay" id="countdownOverlay">
-        <div class="countdown-number" id="countdownNum">3</div>
-        <div class="countdown-label" id="countdownLabel">Step out of frame...</div>
-      </div>
-
-      <!-- Start Camera Overlay -->
-      <div class="start-overlay" id="startOverlay">
-        <i class="fa-solid fa-video hero-icon"></i>
-        <h2>Start Virtual Camera</h2>
-        <p>Allow camera access to test Freeze, Ghost Loop, Thanos Vanish, Fake Lag, and Voice Changer live.</p>
-        <button class="primary-btn" id="startCamBtn">
-          <i class="fa-solid fa-play"></i> Launch Camera
-        </button>
-      </div>
-    </div>
-  </main>
-
-  <!-- Control Panels -->
-  <section class="panel-container">
-
-    <!-- TAB 1: VIDEO CONTROLS -->
-    <div class="tab-content active" id="tab-video">
-      <div class="section-title">
-        <span>Camera Modes</span>
-        <span style="color: var(--accent); cursor: pointer;" onclick="setMode('normal')">Reset Normal</span>
-      </div>
-
-      <div class="grid-cards">
-        <button class="control-card active" data-mode="normal" onclick="setMode('normal')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-video"></i></div>
-            <span class="badge free">Free</span>
-          </div>
-          <div class="card-title">Live Normal</div>
-          <div class="card-sub">Original clean camera feed</div>
-        </button>
-
-        <button class="control-card" data-mode="freeze" onclick="setMode('freeze')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-snowflake"></i></div>
-            <span class="badge free">Free</span>
-          </div>
-          <div class="card-title">Instant Freeze</div>
-          <div class="card-sub">1-click lock current frame</div>
-        </button>
-
-        <button class="control-card" data-mode="blackout" onclick="setMode('blackout')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-eye-slash"></i></div>
-            <span class="badge free">Free</span>
-          </div>
-          <div class="card-title">Blackout</div>
-          <div class="card-sub">Cam stays ON, screen dark</div>
-        </button>
-
-        <button class="control-card" data-mode="blur" onclick="setMode('blur')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-droplet"></i></div>
-            <span class="badge free">Free</span>
-          </div>
-          <div class="card-title">Privacy Blur</div>
-          <div class="card-sub">Soft frosted lens effect</div>
-        </button>
-
-        <button class="control-card danger" data-mode="lag" onclick="setMode('lag')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-wifi"></i></div>
-            <span class="badge pro">Pro</span>
-          </div>
-          <div class="card-title">Fake Net Lag</div>
-          <div class="card-sub">Low FPS + Reconnecting</div>
-        </button>
-
-        <button class="control-card danger" data-mode="error" onclick="setMode('error')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
-            <span class="badge pro">Pro</span>
-          </div>
-          <div class="card-title">Driver Error</div>
-          <div class="card-sub">Realistic camera crash UI</div>
-        </button>
-      </div>
-
-      <div class="slider-box" id="blurSliderBox" style="display: none;">
-        <label><i class="fa-solid fa-sliders"></i> Blur Strength</label>
-        <input type="range" id="blurRange" min="4" max="32" value="16" />
-      </div>
-    </div>
-
-    <!-- TAB 2: MAGIC (GHOST LOOP & VANISH) -->
-    <div class="tab-content" id="tab-magic">
-      <div class="section-title"><span>Viral Pro Tricks</span></div>
-
-      <!-- Thanos Vanish Box -->
-      <div class="magic-box">
-        <div class="magic-box-head">
-          <h3><i class="fa-solid fa-hand-sparkles" style="color: var(--purple);"></i> Snap & Vanish (Dust Effect)</h3>
-          <span class="badge pro">Pro</span>
+  <!-- MAIN STUDIO APP -->
+  <div id="mainApp">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon"><i class="fa-solid fa-microchip"></i></div>
+        <div>
+          <h1>MagicCam AI Pro</h1>
+          <span>MediaPipe + Multi-Cam + 4K</span>
         </div>
-        <p>1. Save an empty room background (step aside for 3s). 2. Come back and tap <b>Snap & Vanish</b> to dissolve into dust!</p>
-        <div class="btn-row">
-          <button class="action-btn" id="captureBgBtn" onclick="captureEmptyRoom()">
-            <i class="fa-solid fa-image"></i> Save Empty Room
-          </button>
-          <button class="action-btn purple" id="vanishBtn" onclick="triggerVanish()" disabled>
-            <i class="fa-solid fa-wand-sparkles"></i> Snap & Vanish
-          </button>
+      </div>
+      <div class="top-actions">
+        <div class="pill"><span class="dot" id="statusDot"></span><span id="statusText">OFF</span></div>
+        <button class="icon-btn" id="flipCamBtn" title="Flip Camera"><i class="fa-solid fa-camera-rotate"></i></button>
+        <button class="icon-btn on" id="mirrorBtn" title="Mirror"><i class="fa-solid fa-left-right"></i></button>
+      </div>
+    </header>
+
+    <div class="toast" id="toast"><i class="fa-solid fa-bolt"></i><span id="toastMsg">Ready</span></div>
+
+    <!-- Hidden Sources -->
+    <video id="rawVideo" class="hidden" autoplay playsinline muted></video>
+    <video id="remoteVideo" class="hidden" autoplay playsinline muted></video>
+    <input type="file" id="arPhotoInput" accept="image/*" style="display:none;" />
+
+    <!-- Main Camera Stage -->
+    <main class="stage-wrap">
+      <div class="stage">
+        <canvas id="outputCanvas" width="1280" height="720"></canvas>
+
+        <div class="countdown" id="countdownBox">
+          <h1 id="cdNum">3</h1>
+          <span id="cdText">Step out of frame...</span>
+        </div>
+
+        <div class="overlay" id="startOverlay">
+          <i class="fa-solid fa-wand-magic-sparkles hero"></i>
+          <h2>Launch AI Camera Engine</h2>
+          <p>Real-time Google MediaPipe body scanning, finger-snap detection, AR hand control, QR multi-cam & 4K recording.</p>
+          <button class="primary-btn" id="startBtn"><i class="fa-solid fa-play"></i> Start Camera & AI</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Controls -->
+    <section class="panel-wrap">
+
+      <!-- TAB 1: AI VANISH & BODY SCAN -->
+      <div class="tab-pane active" id="pane-ai">
+        <div class="sec-title"><span>Google MediaPipe Body Scan</span><span id="aiStatusLabel" style="color:var(--cyan);">Idle</span></div>
+
+        <div class="box">
+          <div class="box-head">
+            <h3><i class="fa-solid fa-person-rays" style="color:var(--purple);"></i> Real AI Snap & Vanish</h3>
+            <span class="badge ai">AI Scan</span>
+          </div>
+          <p>1. Save empty background. 2. Turn on <b>Finger Snap AI</b> — now snap your thumb & middle finger in front of the camera to dissolve ONLY your body!</p>
+          <div class="btn-row">
+            <button class="btn" onclick="captureEmptyBg()"><i class="fa-solid fa-image"></i> 1. Save Empty Room</button>
+            <button class="btn purple" id="snapAiBtn" onclick="toggleSnapAI()"><i class="fa-solid fa-hand-sparkles"></i> 2. Finger Snap AI: OFF</button>
+          </div>
+          <div class="btn-row" style="margin-top:8px;">
+            <button class="btn" id="manualVanishBtn" onclick="togglePersonVanish()" disabled><i class="fa-solid fa-ghost"></i> Manual Vanish / Appear</button>
+            <button class="btn" id="holoBtn" onclick="toggleHologram()"><i class="fa-solid fa-user-astronaut"></i> AI Hologram Body</button>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <h3><i class="fa-solid fa-snowflake" style="color:var(--accent);"></i> Quick Meeting Escapes</h3>
+            <span class="badge pro">Instant</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="freezeBtn" onclick="toggleQuickMode('freeze')"><i class="fa-solid fa-snowflake"></i> Freeze</button>
+            <button class="btn" id="lagBtn" onclick="toggleQuickMode('lag')"><i class="fa-solid fa-wifi"></i> Fake Lag</button>
+            <button class="btn" onclick="resetAll()"><i class="fa-solid fa-rotate-left"></i> Reset Normal</button>
+          </div>
         </div>
       </div>
 
-      <!-- Ghost Loop Box -->
-      <div class="magic-box">
-        <div class="magic-box-head">
-          <h3><i class="fa-solid fa-repeat" style="color: var(--accent);"></i> Ghost Loop (AFK Mode)</h3>
-          <span class="badge pro">Pro</span>
+      <!-- TAB 2: AR HAND PHOTO CONTROL -->
+      <div class="tab-pane" id="pane-hand">
+        <div class="sec-title"><span>Iron Man AR Hand Tracking</span></div>
+
+        <div class="box">
+          <div class="box-head">
+            <h3><i class="fa-solid fa-hand-pointer" style="color:var(--cyan);"></i> Move Photo With Fingers</h3>
+            <span class="badge ai">MediaPipe Hands</span>
+          </div>
+          <p>Pick any photo from your phone (or use our default AR Card). Pinch your <b>Thumb + Index Finger</b> in mid-air to grab and move the photo anywhere on screen!</p>
+          <div class="btn-row">
+            <button class="btn cyan" id="handArBtn" onclick="toggleHandAR()"><i class="fa-solid fa-hand"></i> AR Hand Control: OFF</button>
+            <button class="btn" onclick="document.getElementById('arPhotoInput').click()"><i class="fa-solid fa-upload"></i> Upload Your Photo</button>
+          </div>
+          <div class="btn-row" style="margin-top:8px;">
+            <button class="btn" id="skeletonBtn" onclick="toggleSkeleton()"><i class="fa-solid fa-diagram-project"></i> Hand Lasers: ON</button>
+            <button class="btn" onclick="resetArPos()"><i class="fa-solid fa-arrows-to-dot"></i> Center Photo</button>
+          </div>
         </div>
-        <p>Record a 5-second natural clip of you nodding at the screen, then play it in an endless loop while you leave your desk.</p>
-        <div class="btn-row">
-          <button class="action-btn" id="recordLoopBtn" onclick="recordGhostLoop()">
-            <i class="fa-solid fa-circle-dot" style="color: var(--danger);"></i> Record 5s Loop
-          </button>
-          <button class="action-btn primary" id="playLoopBtn" onclick="toggleGhostLoop()" disabled>
-            <i class="fa-solid fa-play"></i> Play Loop
-          </button>
+      </div>
+
+      <!-- TAB 3: QR MULTI-CAMERA -->
+      <div class="tab-pane" id="pane-multicam">
+        <div class="sec-title"><span>Wireless Phone-to-Phone / PC Link</span></div>
+
+        <div class="box">
+          <div class="box-head">
+            <h3><i class="fa-solid fa-qrcode" style="color:var(--cyan);"></i> Connect 2nd Phone via QR</h3>
+            <span class="badge pro">WebRTC P2P</span>
+          </div>
+          <p>Generate a QR code below and scan it with your 2nd phone. Zero app install needed — both cameras will run live together!</p>
+          <div class="btn-row">
+            <button class="btn cyan" id="genQrBtn" onclick="startMultiCamHost()"><i class="fa-solid fa-qrcode"></i> Generate QR Code</button>
+            <button class="btn" id="layoutBtn" onclick="cycleMultiLayout()" disabled><i class="fa-solid fa-table-columns"></i> Layout: PiP</button>
+          </div>
+          <div id="qrContainer">
+            <div id="qrcode"></div>
+            <div class="qr-link" id="qrStatusText">Scan with 2nd phone camera...</div>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- TAB 3: AUDIO & SOUNDBOARD -->
-    <div class="tab-content" id="tab-audio">
-      <div class="info-banner">
-        <i class="fa-solid fa-headphones" style="margin-top: 2px;"></i>
-        <span><b>Tip:</b> Plug in earphones before turning on live Voice Changer so your phone mic doesn't echo with the speaker.</span>
+      <!-- TAB 4: 4K VIDEO RECORDER -->
+      <div class="tab-pane" id="pane-record">
+        <div class="sec-title"><span>Studio Output & Recorder</span></div>
+
+        <div class="box">
+          <div class="box-head">
+            <h3><i class="fa-solid fa-film" style="color:var(--danger);"></i> Record Video (1080p / 4K)</h3>
+            <span class="badge rec">Direct Save</span>
+          </div>
+          <p>Record everything on screen (AI Vanish + AR Hand Photo + 2nd Phone Camera) directly to your device gallery.</p>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="btn active" id="res1080" onclick="setResolution(1920, 1080, '1080p')">1080p Full HD (Smooth)</button>
+            <button class="btn" id="res4k" onclick="setResolution(3840, 2160, '4K')">4K UHD (3840×2160)</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn danger" id="recBtn" onclick="toggleRecording()"><i class="fa-solid fa-circle-dot"></i> Start Recording</button>
+          </div>
+        </div>
       </div>
 
-      <div class="section-title"><span>Real-Time Voice Changer</span></div>
-      <div class="grid-cards" style="margin-bottom: 16px;">
-        <button class="control-card active" data-voice="off" onclick="setVoiceMode('off')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-microphone-slash"></i></div>
-            <span class="badge free">Free</span>
-          </div>
-          <div class="card-title">Voice Off</div>
-          <div class="card-sub">Bypass microphone</div>
-        </button>
+    </section>
 
-        <button class="control-card" data-voice="robot" onclick="setVoiceMode('robot')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-robot"></i></div>
-            <span class="badge free">Free</span>
-          </div>
-          <div class="card-title">Robot Voice</div>
-          <div class="card-sub">Metallic synth modulation</div>
-        </button>
-
-        <button class="control-card purple" data-voice="monster" onclick="setVoiceMode('monster')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-skull"></i></div>
-            <span class="badge pro">Pro</span>
-          </div>
-          <div class="card-title">Deep Monster</div>
-          <div class="card-sub">Heavy bass distortion</div>
-        </button>
-
-        <button class="control-card danger" data-voice="badmic" onclick="setVoiceMode('badmic')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-signal"></i></div>
-            <span class="badge pro">Pro</span>
-          </div>
-          <div class="card-title">Bad Mic Cutout</div>
-          <div class="card-sub">Chops voice like bad Wi-Fi</div>
-        </button>
-      </div>
-
-      <div class="section-title"><span>Meeting Escape Soundboard</span></div>
-      <div class="btn-row">
-        <button class="action-btn" onclick="playSound('knock')">
-          <i class="fa-solid fa-door-closed"></i> Door Knock
-        </button>
-        <button class="action-btn" onclick="playSound('bell')">
-          <i class="fa-solid fa-bell"></i> Doorbell
-        </button>
-        <button class="action-btn" onclick="playSound('static')">
-          <i class="fa-solid fa-bolt"></i> Mic Glitch
-        </button>
-      </div>
-    </div>
-
-    <!-- TAB 4: PRANK & WATERMARK -->
-    <div class="tab-content" id="tab-prank">
-      <div class="section-title"><span>Overlays & Filters</span></div>
-      <div class="grid-cards">
-        <button class="control-card danger" id="crackCard" onclick="toggleOverlay('crack')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-burst"></i></div>
-            <span class="badge pro">Pro</span>
-          </div>
-          <div class="card-title">Screen Break</div>
-          <div class="card-sub">Cracked camera glass prank</div>
-        </button>
-
-        <button class="control-card" id="pixelCard" onclick="toggleOverlay('pixel')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-table-cells"></i></div>
-            <span class="badge pro">Pro</span>
-          </div>
-          <div class="card-title">144p Potato Cam</div>
-          <div class="card-sub">Ultra pixelated bad webcam</div>
-        </button>
-
-        <button class="control-card active" id="watermarkCard" onclick="toggleOverlay('watermark')">
-          <div class="card-header">
-            <div class="card-icon"><i class="fa-solid fa-copyright"></i></div>
-            <span class="badge free">Free</span>
-          </div>
-          <div class="card-title">Watermark</div>
-          <div class="card-sub">Toggle Free vs Pro badge</div>
-        </button>
-      </div>
-    </div>
-
-  </section>
-
-  <!-- Floating Capsule Bottom Navigation -->
-  <nav class="bottom-nav">
-    <button class="nav-item active" onclick="switchTab('video', this)">
-      <i class="fa-solid fa-video"></i><span>Video</span>
-    </button>
-    <button class="nav-item" onclick="switchTab('magic', this)">
-      <i class="fa-solid fa-wand-magic-sparkles"></i><span>Magic</span>
-    </button>
-    <button class="nav-item" onclick="switchTab('audio', this)">
-      <i class="fa-solid fa-microphone"></i><span>Audio</span>
-    </button>
-    <button class="nav-item" onclick="switchTab('prank', this)">
-      <i class="fa-solid fa-masks-theater"></i><span>Prank</span>
-    </button>
-  </nav>
+    <!-- Bottom Capsule Nav -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('ai', this)"><i class="fa-solid fa-person-rays"></i><span>AI Scan</span></button>
+      <button class="nav-btn" onclick="switchTab('hand', this)"><i class="fa-solid fa-hand"></i><span>AR Hand</span></button>
+      <button class="nav-btn" onclick="switchTab('multicam', this)"><i class="fa-solid fa-qrcode"></i><span>Multi-Cam</span></button>
+      <button class="nav-btn" onclick="switchTab('record', this)"><i class="fa-solid fa-video"></i><span>4K Rec</span></button>
+    </nav>
+  </div>
 
   <script>
-    // DOM Elements
-    const rawVideo = document.getElementById('rawVideo');
-    const loopVideo = document.getElementById('loopVideo');
-    const canvas = document.getElementById('outputCanvas');
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    // ==========================================
+    // CHECK IF OPENED AS 2ND PHONE (QR SENDER)
+    // ==========================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const joinPeerId = urlParams.get('join');
 
-    const startOverlay = document.getElementById('startOverlay');
-    const startCamBtn = document.getElementById('startCamBtn');
-    const flipCamBtn = document.getElementById('flipCamBtn');
-    const mirrorBtn = document.getElementById('mirrorBtn');
-    const statusDot = document.getElementById('statusDot');
-    const statusText = document.getElementById('statusText');
-    const blurSliderBox = document.getElementById('blurSliderBox');
-    const blurRange = document.getElementById('blurRange');
-    const countdownOverlay = document.getElementById('countdownOverlay');
-    const countdownNum = document.getElementById('countdownNum');
-    const countdownLabel = document.getElementById('countdownLabel');
-
-    // Offscreen Canvases for Freeze, Empty Room & Pixelation
-    const freezeCanvas = document.createElement('canvas');
-    const freezeCtx = freezeCanvas.getContext('2d');
-    const bgCanvas = document.createElement('canvas');
-    const bgCtx = bgCanvas.getContext('2d');
-    const tempCanvas = document.createElement('canvas');
-    const tempCtx = tempCanvas.getContext('2d');
-
-    // App State
-    let mediaStream = null;
-    let facingMode = 'user';
-    let isMirrored = true;
-    let currentMode = 'normal'; // normal, freeze, blackout, blur, lag, error, loop, vanish
-    let overlays = { crack: false, pixel: false, watermark: true };
-
-    // Lag & Animation State
-    let lastLagFrameTime = 0;
-    let lagInterval = 700;
-    let hasBgSnapshot = false;
-    let hasLoopRecorded = false;
-    let particles = [];
-    let isVanishing = false;
-
-    // Audio State
-    let audioCtx = null;
-    let micStream = null;
-    let voiceNodes = [];
-    let currentVoice = 'off';
-    let badMicTimer = null;
-
-    // Toast Helper
-    let toastTimeout;
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toastMsg').textContent = msg;
-      toast.classList.add('show');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => toast.classList.remove('show'), 2600);
+    if (joinPeerId) {
+      document.getElementById('mainApp').style.display = 'none';
+      document.getElementById('senderScreen').classList.add('active');
+      initSenderMode(joinPeerId);
     }
 
-    // Tab Switcher
-    function switchTab(tabName, btn) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-      document.getElementById('tab-' + tabName).classList.add('active');
-      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    async function initSenderMode(targetId) {
+      let senderFacing = 'environment';
+      let senderStream = null;
+      let peer = new Peer();
+      let currentCall = null;
+
+      async function startSenderCam() {
+        if (senderStream) senderStream.getTracks().forEach(t => t.stop());
+        senderStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: senderFacing, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        document.getElementById('senderPreview').srcObject = senderStream;
+        if (currentCall) currentCall.close();
+        currentCall = peer.call(targetId, senderStream);
+        document.getElementById('senderTitle').textContent = 'Connected Live!';
+        document.getElementById('senderSub').textContent = 'Streaming wirelessly to Main Studio.';
+      }
+
+      peer.on('open', () => startSenderCam());
+      document.getElementById('senderFlipBtn').addEventListener('click', () => {
+        senderFacing = senderFacing === 'user' ? 'environment' : 'user';
+        startSenderCam();
+      });
+    }
+
+    // ==========================================
+    // MAIN STUDIO ENGINE
+    // ==========================================
+    const rawVideo = document.getElementById('rawVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const canvas = document.getElementById('outputCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Offscreen buffers
+    const bgCanvas = document.createElement('canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const freezeCanvas = document.createElement('canvas');
+    const freezeCtx = freezeCanvas.getContext('2d');
+    const personCanvas = document.createElement('canvas');
+    const personCtx = personCanvas.getContext('2d');
+
+    // State
+    let localStream = null;
+    let facingMode = 'user';
+    let isMirrored = true;
+    let targetW = 1920, targetH = 1080;
+
+    // Modes & AI Flags
+    let hasEmptyBg = false;
+    let personVanished = false;
+    let hologramMode = false;
+    let snapAiEnabled = false;
+    let handArEnabled = false;
+    let showHandLasers = true;
+    let quickMode = 'normal'; // normal, freeze, lag
+    let lastLagTime = 0;
+
+    // Multi-Cam State
+    let hostPeer = null;
+    let remoteConnected = false;
+    let multiLayout = 'pip'; // pip, split
+
+    // AR Draggable Photo State
+    const arImg = new Image();
+    let arImgLoaded = false;
+    let arObj = { x: 0.5, y: 0.45, w: 260, h: 170, grabbing: false };
+    let dustParticles = [];
+
+    // MediaPipe Instances
+    let handsModel = null;
+    let segModel = null;
+    let latestMask = null;
+    let latestHands = null;
+    let aiBusy = false;
+
+    // Finger Snap Detection State
+    let snapPinchedAt = 0;
+    let lastSnapTrigger = 0;
+
+    // Recorder State
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+
+    // Helpers
+    let toastT;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastT);
+      toastT = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function setStatus(txt, cls) {
+      document.getElementById('statusText').textContent = txt;
+      document.getElementById('statusDot').className = 'dot ' + cls;
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById('pane-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
     }
 
-    // Start Camera
-    async function startCamera() {
-      try {
-        if (mediaStream) {
-          mediaStream.getTracks().forEach(t => t.stop());
-        }
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
-        });
-        rawVideo.srcObject = mediaStream;
-        await rawVideo.play();
-
-        canvas.width = rawVideo.videoWidth || 1280;
-        canvas.height = rawVideo.videoHeight || 720;
-        freezeCanvas.width = canvas.width;
-        freezeCanvas.height = canvas.height;
-        bgCanvas.width = canvas.width;
-        bgCanvas.height = canvas.height;
-
-        startOverlay.classList.add('hidden');
-        updateStatus('LIVE', 'live');
-        showToast('Virtual Camera Active');
-        requestAnimationFrame(renderLoop);
-      } catch (err) {
-        console.error(err);
-        showToast('Camera blocked! Open on HTTPS or CodePen.');
-      }
+    function syncCanvasSizes(w, h) {
+      [canvas, bgCanvas, freezeCanvas, personCanvas].forEach(c => {
+        c.width = w; c.height = h;
+      });
     }
 
-    startCamBtn.addEventListener('click', startCamera);
-
-    flipCamBtn.addEventListener('click', () => {
-      if (!mediaStream) return showToast('Start camera first');
-      facingMode = facingMode === 'user' ? 'environment' : 'user';
-      isMirrored = facingMode === 'user';
-      mirrorBtn.classList.toggle('on', isMirrored);
-      startCamera();
-    });
-
-    mirrorBtn.addEventListener('click', () => {
-      isMirrored = !isMirrored;
-      mirrorBtn.classList.toggle('on', isMirrored);
-      showToast(isMirrored ? 'Mirror ON' : 'Mirror OFF');
-    });
-
-    function updateStatus(text, dotClass) {
-      statusText.textContent = text;
-      statusDot.className = 'status-dot ' + dotClass;
-    }
-
-    // Helper: Draw video with mirror support
-    function drawSource(targetCtx, source, w, h) {
+    function drawMirrored(targetCtx, src, w, h) {
       targetCtx.save();
-      if (isMirrored && source === rawVideo) {
-        targetCtx.translate(w, 0);
-        targetCtx.scale(-1, 1);
-      }
-      targetCtx.drawImage(source, 0, 0, w, h);
+      if (isMirrored) { targetCtx.translate(w, 0); targetCtx.scale(-1, 1); }
+      targetCtx.drawImage(src, 0, 0, w, h);
       targetCtx.restore();
     }
 
-    // Mode Switching
-    function setMode(mode) {
-      if (!mediaStream && mode !== 'normal') {
-        showToast('Start camera first');
+    // ==========================================
+    // INIT CAMERA & MEDIAPIPE AI
+    // ==========================================
+    async function startCamera() {
+      try {
+        if (localStream) localStream.getTracks().forEach(t => t.stop());
+        localStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode, width: { ideal: targetW }, height: { ideal: targetH } },
+          audio: false
+        });
+        rawVideo.srcObject = localStream;
+        await rawVideo.play();
+
+        syncCanvasSizes(canvas.width, canvas.height);
+        document.getElementById('startOverlay').classList.add('hidden');
+        setStatus('LIVE', 'live');
+        showToast('Camera Ready — Turn on AI Scan or AR Hand!');
+
+        initMediaPipe();
+        requestAnimationFrame(mainLoop);
+        aiInferenceLoop();
+      } catch (e) {
+        showToast('Camera blocked! Use Cloudflare HTTPS link.');
+      }
+    }
+
+    function initMediaPipe() {
+      if (!handsModel && window.Hands) {
+        handsModel = new Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+        handsModel.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 0, // Fast & smooth on phones & i3 PC
+          minDetectionConfidence: 0.6,
+          minTrackingConfidence: 0.5
+        });
+        handsModel.onResults(onHandResults);
+      }
+
+      if (!segModel && window.SelfieSegmentation) {
+        segModel = new SelfieSegmentation({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`
+        });
+        segModel.setOptions({ modelSelection: 1 });
+        segModel.onResults(res => { latestMask = res.segmentationMask; });
+      }
+    }
+
+    // Separate throttled loop so AI never freezes video FPS
+    async function aiInferenceLoop() {
+      if (localStream && rawVideo.readyState >= 2 && !aiBusy) {
+        const needHands = snapAiEnabled || handArEnabled;
+        const needSeg = personVanished || hologramMode;
+
+        if (needHands || needSeg) {
+          aiBusy = true;
+          document.getElementById('aiStatusLabel').textContent = 'AI Active';
+          try {
+            if (needHands && handsModel) await handsModel.send({ image: rawVideo });
+            if (needSeg && segModel) await segModel.send({ image: rawVideo });
+          } catch (err) {}
+          aiBusy = false;
+        } else {
+          document.getElementById('aiStatusLabel').textContent = 'Idle';
+        }
+      }
+      setTimeout(aiInferenceLoop, 45); // ~22 AI checks/sec (smooth & battery safe)
+    }
+
+    // ==========================================
+    // MEDIAPIPE HAND LOGIC (SNAP + AR PHOTO)
+    // ==========================================
+    function onHandResults(results) {
+      latestHands = results.multiHandLandmarks || null;
+      if (!latestHands || latestHands.length === 0) {
+        arObj.grabbing = false;
         return;
       }
 
-      if (mode === 'freeze') {
-        drawSource(freezeCtx, rawVideo, canvas.width, canvas.height);
-      }
+      const lm = latestHands[0];
+      const thumb = lm[4];
+      const index = lm[8];
+      const middle = lm[12];
 
-      if (mode !== 'loop' && !loopVideo.paused) {
-        loopVideo.pause();
-        document.getElementById('playLoopBtn').innerHTML = '<i class="fa-solid fa-play"></i> Play Loop';
-      }
-
-      currentMode = mode;
-      blurSliderBox.style.display = mode === 'blur' ? 'flex' : 'none';
-
-      document.querySelectorAll('#tab-video .control-card').forEach(card => {
-        card.classList.toggle('active', card.dataset.mode === mode);
-      });
-
-      const statusMap = {
-        normal: ['LIVE', 'live'],
-        freeze: ['FROZEN', 'active'],
-        blackout: ['BLACKOUT', 'active'],
-        blur: ['BLURRED', 'warn'],
-        lag: ['LAGGING', 'warn'],
-        error: ['ERROR UI', 'active'],
-        loop: ['GHOST LOOP', 'warn'],
-        vanish: ['VANISHED', 'active']
-      };
-      const [label, dot] = statusMap[mode] || ['LIVE', 'live'];
-      updateStatus(label, dot);
-    }
-
-    // Overlays Toggle
-    function toggleOverlay(name) {
-      overlays[name] = !overlays[name];
-      document.getElementById(name + 'Card').classList.toggle('active', overlays[name]);
-      showToast(name.toUpperCase() + (overlays[name] ? ' ON' : ' OFF'));
-    }
-
-    // Countdown Helper
-    function runCountdown(seconds, label) {
-      return new Promise(resolve => {
-        countdownLabel.textContent = label;
-        countdownOverlay.classList.add('show');
-        let count = seconds;
-        countdownNum.textContent = count;
-        const timer = setInterval(() => {
-          count--;
-          if (count <= 0) {
-            clearInterval(timer);
-            countdownOverlay.classList.remove('show');
-            resolve();
+      // 1. REAL FINGER SNAP DETECTION (Thumb + Middle Finger)
+      if (snapAiEnabled) {
+        const snapDist = Math.hypot(thumb.x - middle.x, thumb.y - middle.y);
+        const now = Date.now();
+        if (snapDist < 0.055) {
+          snapPinchedAt = now;
+        } else if (snapDist > 0.11 && (now - snapPinchedAt < 380) && (now - lastSnapTrigger > 1500)) {
+          lastSnapTrigger = now;
+          snapPinchedAt = 0;
+          if (hasEmptyBg) {
+            togglePersonVanish();
+            showToast('SNAP DETECTED! AI Vanish Triggered!');
           } else {
-            countdownNum.textContent = count;
+            showToast('Snap detected! Save Empty Room first.');
           }
-        }, 1000);
-      });
-    }
-
-    // MAGIC 1: Empty Room + Thanos Dust Vanish
-    async function captureEmptyRoom() {
-      if (!mediaStream) return showToast('Start camera first');
-      await runCountdown(3, 'Step out of the camera view...');
-      drawSource(bgCtx, rawVideo, canvas.width, canvas.height);
-      hasBgSnapshot = true;
-      document.getElementById('vanishBtn').disabled = false;
-      showToast('Empty room saved! Come back & tap Vanish.');
-    }
-
-    function triggerVanish() {
-      if (!hasBgSnapshot) return;
-      if (currentMode === 'vanish') {
-        setMode('normal');
-        document.getElementById('vanishBtn').innerHTML = '<i class="fa-solid fa-wand-sparkles"></i> Snap & Vanish';
-        return;
+        }
       }
 
-      // Capture current frame & generate dust particles
-      drawSource(freezeCtx, rawVideo, canvas.width, canvas.height);
-      particles = [];
-      const blockSize = Math.max(16, Math.floor(canvas.width / 42));
+      // 2. AR HAND PHOTO GRAB & MOVE (Thumb + Index Finger Pinch)
+      if (handArEnabled) {
+        const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+        const fx = isMirrored ? (1 - index.x) : index.x;
+        const fy = index.y;
 
-      for (let y = 0; y < canvas.height; y += blockSize) {
-        for (let x = 0; x < canvas.width; x += blockSize) {
-          particles.push({
-            sx: x, sy: y,
-            x: x, y: y,
-            size: blockSize,
-            vx: 1.5 + Math.random() * 6,
-            vy: -1 - Math.random() * 4,
-            alpha: 1,
-            delay: (x / canvas.width) * 18 + Math.random() * 12
+        if (pinchDist < 0.075) {
+          arObj.grabbing = true;
+          // Smoothly move photo to finger position
+          arObj.x += (fx - arObj.x) * 0.45;
+          arObj.y += (fy - arObj.y) * 0.45;
+        } else {
+          arObj.grabbing = false;
+        }
+      }
+    }
+
+    // ==========================================
+    // FEATURE CONTROLS
+    // ==========================================
+    function captureEmptyBg() {
+      if (!localStream) return showToast('Start camera first');
+      const box = document.getElementById('countdownBox');
+      const num = document.getElementById('cdNum');
+      document.getElementById('cdText').textContent = 'Step out of camera view...';
+      box.classList.add('show');
+      let c = 3;
+      num.textContent = c;
+      const t = setInterval(() => {
+        c--;
+        if (c <= 0) {
+          clearInterval(t);
+          box.classList.remove('show');
+          drawMirrored(bgCtx, rawVideo, canvas.width, canvas.height);
+          hasEmptyBg = true;
+          document.getElementById('manualVanishBtn').disabled = false;
+          showToast('Empty room saved! Now snap fingers or tap Vanish.');
+        } else { num.textContent = c; }
+      }, 1000);
+    }
+
+    function toggleSnapAI() {
+      snapAiEnabled = !snapAiEnabled;
+      const btn = document.getElementById('snapAiBtn');
+      btn.innerHTML = `<i class="fa-solid fa-hand-sparkles"></i> 2. Finger Snap AI: ${snapAiEnabled ? 'ON' : 'OFF'}`;
+      if (snapAiEnabled) setStatus('AI SNAP', 'ai');
+      showToast(snapAiEnabled ? 'Snap thumb + middle finger to vanish!' : 'Finger Snap AI OFF');
+    }
+
+    function togglePersonVanish() {
+      if (!hasEmptyBg) return showToast('Save Empty Room first!');
+      personVanished = !personVanished;
+      hologramMode = false;
+      document.getElementById('holoBtn').classList.remove('active');
+      document.getElementById('manualVanishBtn').classList.toggle('purple', personVanished);
+
+      if (personVanished) {
+        // Spawn glowing dust sparks across center silhouette
+        dustParticles = [];
+        for (let i = 0; i < 95; i++) {
+          dustParticles.push({
+            x: canvas.width * (0.28 + Math.random() * 0.44),
+            y: canvas.height * (0.15 + Math.random() * 0.75),
+            vx: 2 + Math.random() * 7,
+            vy: -2 - Math.random() * 5,
+            r: 2 + Math.random() * 5,
+            a: 1
           });
         }
-      }
-
-      isVanishing = true;
-      setMode('vanish');
-      document.getElementById('vanishBtn').innerHTML = '<i class="fa-solid fa-rotate-left"></i> Reappear';
-      showToast('Snapped! Dissolving into dust...');
-    }
-
-    // MAGIC 2: 5-Second Ghost Loop (AFK Mode)
-    async function recordGhostLoop() {
-      if (!mediaStream) return showToast('Start camera first');
-      const recBtn = document.getElementById('recordLoopBtn');
-      recBtn.disabled = true;
-
-      // Record from canvas (mirrored normal feed) for 5 seconds
-      setMode('normal');
-      const chunks = [];
-      const stream = canvas.captureStream(25);
-      let recorder;
-      try {
-        recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-      } catch {
-        recorder = new MediaRecorder(stream);
-      }
-
-      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
-        loopVideo.src = URL.createObjectURL(blob);
-        hasLoopRecorded = true;
-        document.getElementById('playLoopBtn').disabled = false;
-        recBtn.disabled = false;
-        showToast('5s Ghost Loop ready! Tap Play Loop.');
-      };
-
-      recorder.start();
-      await runCountdown(5, 'Recording Ghost Loop — act natural...');
-      recorder.stop();
-    }
-
-    function toggleGhostLoop() {
-      if (!hasLoopRecorded) return;
-      const btn = document.getElementById('playLoopBtn');
-      if (currentMode === 'loop') {
-        setMode('normal');
-        btn.innerHTML = '<i class="fa-solid fa-play"></i> Play Loop';
+        setStatus('VANISHED', 'ai');
       } else {
-        loopVideo.play();
-        setMode('loop');
-        btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop Loop';
-        showToast('AFK Ghost Loop Active');
+        setStatus('LIVE', 'live');
       }
     }
 
-    // Draw Cracked Glass Prank
-    function drawScreenCrack(c, w, h) {
-      const cx = w * 0.62, cy = h * 0.42;
-      c.save();
-      c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      c.shadowColor = 'rgba(0,0,0,0.8)';
-      c.shadowBlur = 4;
-
-      const rays = [
-        [0, 0, -350, -280], [0, 0, 290, -250], [0, 0, 420, 80],
-        [0, 0, 240, 390], [0, 0, -180, 410], [0, 0, -480, 90],
-        [0, 0, -120, -380], [0, 0, 380, -90]
-      ];
-      rays.forEach(([x1, y1, x2, y2]) => {
-        c.lineWidth = 2.2;
-        c.beginPath();
-        c.moveTo(cx + x1, cy + y1);
-        c.lineTo(cx + x2 * 0.45 + 15, cy + y2 * 0.45 - 12);
-        c.lineTo(cx + x2, cy + y2);
-        c.stroke();
-      });
-
-      // Spider rings
-      [35, 80, 145].forEach(r => {
-        c.lineWidth = 1.2;
-        c.beginPath();
-        c.arc(cx, cy, r, 0, Math.PI * 2);
-        c.stroke();
-      });
-
-      // Impact center
-      c.fillStyle = 'rgba(255,255,255,0.9)';
-      c.beginPath();
-      c.arc(cx, cy, 8, 0, Math.PI * 2);
-      c.fill();
-      c.restore();
+    function toggleHologram() {
+      hologramMode = !hologramMode;
+      personVanished = false;
+      document.getElementById('holoBtn').classList.toggle('active', hologramMode);
+      setStatus(hologramMode ? 'HOLOGRAM' : 'LIVE', hologramMode ? 'ai' : 'live');
     }
 
-    // Main Render Pipeline (60fps optimized)
-    function renderLoop(timestamp) {
-      if (!mediaStream) return;
-      const w = canvas.width;
-      const h = canvas.height;
+    function toggleHandAR() {
+      handArEnabled = !handArEnabled;
+      const btn = document.getElementById('handArBtn');
+      btn.innerHTML = `<i class="fa-solid fa-hand"></i> AR Hand Control: ${handArEnabled ? 'ON' : 'OFF'}`;
+      if (handArEnabled) setStatus('AR HAND', 'ai');
+      showToast(handArEnabled ? 'Pinch Thumb + Index finger to drag photo!' : 'AR Hand Control OFF');
+    }
 
-      if (currentMode === 'normal') {
-        drawSource(ctx, rawVideo, w, h);
+    function toggleSkeleton() {
+      showHandLasers = !showHandLasers;
+      document.getElementById('skeletonBtn').innerHTML = `<i class="fa-solid fa-diagram-project"></i> Hand Lasers: ${showHandLasers ? 'ON' : 'OFF'}`;
+    }
+
+    function resetArPos() { arObj.x = 0.5; arObj.y = 0.45; }
+
+    document.getElementById('arPhotoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        arImg.onload = () => { arImgLoaded = true; showToast('Photo loaded! Pinch fingers to move it.'); };
+        arImg.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function toggleQuickMode(m) {
+      if (quickMode === m) { quickMode = 'normal'; }
+      else {
+        if (m === 'freeze') drawMirrored(freezeCtx, rawVideo, canvas.width, canvas.height);
+        quickMode = m;
       }
-      else if (currentMode === 'freeze') {
+      document.getElementById('freezeBtn').classList.toggle('active', quickMode === 'freeze');
+      document.getElementById('lagBtn').classList.toggle('active', quickMode === 'lag');
+      setStatus(quickMode === 'normal' ? 'LIVE' : quickMode.toUpperCase(), quickMode === 'normal' ? 'live' : 'rec');
+    }
+
+    function resetAll() {
+      quickMode = 'normal'; personVanished = false; hologramMode = false;
+      document.getElementById('freezeBtn').classList.remove('active');
+      document.getElementById('lagBtn').classList.remove('active');
+      document.getElementById('holoBtn').classList.remove('active');
+      setStatus('LIVE', 'live');
+    }
+
+    // ==========================================
+    // QR CODE MULTI-CAMERA (WebRTC PeerJS)
+    // ==========================================
+    function startMultiCamHost() {
+      if (hostPeer) hostPeer.destroy();
+      hostPeer = new Peer();
+      document.getElementById('qrStatusText').textContent = 'Generating wireless room...';
+      document.getElementById('qrContainer').classList.add('show');
+
+      hostPeer.on('open', (id) => {
+        const joinUrl = `${window.location.origin}${window.location.pathname}?join=${id}`;
+        const qrEl = document.getElementById('qrcode');
+        qrEl.innerHTML = '';
+        new QRCode(qrEl, { text: joinUrl, width: 170, height: 170 });
+        document.getElementById('qrStatusText').textContent = 'Scan this QR with your 2nd phone!';
+        showToast('QR Ready — Scan with 2nd phone');
+      });
+
+      hostPeer.on('call', (call) => {
+        call.answer();
+        call.on('stream', (stream) => {
+          remoteVideo.srcObject = stream;
+          remoteVideo.play();
+          remoteConnected = true;
+          document.getElementById('layoutBtn').disabled = false;
+          document.getElementById('qrStatusText').textContent = '2nd Phone Connected Live!';
+          showToast('2nd Phone Camera Synced!');
+        });
+      });
+    }
+
+    function cycleMultiLayout() {
+      multiLayout = multiLayout === 'pip' ? 'split' : 'pip';
+      document.getElementById('layoutBtn').innerHTML = `<i class="fa-solid fa-table-columns"></i> Layout: ${multiLayout.toUpperCase()}`;
+    }
+
+    // ==========================================
+    // 1080p / 4K VIDEO RECORDER
+    // ==========================================
+    function setResolution(w, h, label) {
+      if (isRecording) return showToast('Stop recording before changing resolution');
+      targetW = w; targetH = h;
+      syncCanvasSizes(w, h);
+      document.getElementById('res1080').classList.toggle('active', label === '1080p');
+      document.getElementById('res4k').classList.toggle('active', label === '4K');
+      showToast(`Output set to ${label} (${w}x${h})`);
+    }
+
+    function toggleRecording() {
+      if (!localStream) return showToast('Start camera first');
+      const btn = document.getElementById('recBtn');
+
+      if (!isRecording) {
+        recordedChunks = [];
+        const stream = canvas.captureStream(30);
+        const options = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+          ? { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 14000000 }
+          : { videoBitsPerSecond: 10000000 };
+
+        mediaRecorder = new MediaRecorder(stream, options);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `MagicCam_${canvas.width}x${canvas.height}_${Date.now()}.webm`;
+          a.click();
+          showToast('Video Saved to Downloads!');
+        };
+        mediaRecorder.start();
+        isRecording = true;
+        btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop & Save Video';
+        setStatus('REC', 'rec');
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        btn.innerHTML = '<i class="fa-solid fa-circle-dot"></i> Start Recording';
+        setStatus('LIVE', 'live');
+      }
+    }
+
+    // ==========================================
+    // MAIN RENDER PIPELINE
+    // ==========================================
+    function mainLoop(ts) {
+      if (!localStream) return;
+      const w = canvas.width, h = canvas.height;
+
+      // 1. Base Camera Layer
+      if (quickMode === 'freeze') {
         ctx.drawImage(freezeCanvas, 0, 0, w, h);
-      }
-      else if (currentMode === 'blackout') {
-        ctx.fillStyle = '#050507';
-        ctx.fillRect(0, 0, w, h);
-      }
-      else if (currentMode === 'blur') {
-        ctx.save();
-        ctx.filter = `blur(${blurRange.value}px)`;
-        drawSource(ctx, rawVideo, w, h);
-        ctx.restore();
-      }
-      else if (currentMode === 'lag') {
-        if (timestamp - lastLagFrameTime > lagInterval) {
-          drawSource(freezeCtx, rawVideo, w, h);
-          lastLagFrameTime = timestamp;
-          lagInterval = 450 + Math.random() * 900;
+      } else if (quickMode === 'lag') {
+        if (ts - lastLagTime > 650) {
+          drawMirrored(freezeCtx, rawVideo, w, h);
+          lastLagTime = ts;
         }
         ctx.drawImage(freezeCanvas, 0, 0, w, h);
-
-        // Realistic Reconnecting Pill
-        ctx.save();
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-        const bw = 240, bh = 44;
-        ctx.beginPath();
-        ctx.roundRect(w / 2 - bw / 2, h / 2 - bh / 2, bw, bh, 12);
-        ctx.fill();
-        ctx.fillStyle = '#f59e0b';
-        ctx.font = '600 18px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const dots = '.'.repeat(Math.floor(timestamp / 400) % 4);
-        ctx.fillText('Reconnecting' + dots, w / 2, h / 2);
-        ctx.restore();
-      }
-      else if (currentMode === 'error') {
-        ctx.fillStyle = '#0f1117';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#ef4444';
-        ctx.font = '700 28px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('CAMERA DRIVER ERROR (0xA00F4244)', w / 2, h / 2 - 14);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '400 18px Inter, sans-serif';
-        ctx.fillText('Video device disconnected. Attempting hardware reset...', w / 2, h / 2 + 24);
-      }
-      else if (currentMode === 'loop' && hasLoopRecorded) {
-        ctx.drawImage(loopVideo, 0, 0, w, h);
-      }
-      else if (currentMode === 'vanish' && hasBgSnapshot) {
-        // Draw saved empty background
+      } else if (personVanished && hasEmptyBg && latestMask) {
+        // REAL-TIME AI PERSON REMOVAL (Keeps background live/clean, erases ONLY person!)
         ctx.drawImage(bgCanvas, 0, 0, w, h);
 
-        // Animate dissolving dust blocks
-        if (isVanishing) {
-          let activeParticles = 0;
-          for (let i = 0; i < particles.length; i++) {
-            const p = particles[i];
-            if (p.alpha <= 0.02) continue;
-            activeParticles++;
-            if (p.delay > 0) {
-              p.delay--;
-            } else {
-              p.x += p.vx;
-              p.y += p.vy;
-              p.alpha -= 0.028;
-            }
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, p.alpha);
-            ctx.drawImage(freezeCanvas, p.sx, p.sy, p.size, p.size, p.x, p.y, p.size, p.size);
-            ctx.restore();
-          }
-          if (activeParticles === 0) isVanishing = false;
+        // Animate glowing vanish dust
+        dustParticles.forEach(p => {
+          if (p.a <= 0.02) return;
+          p.x += p.vx; p.y += p.vy; p.a -= 0.025;
+          ctx.fillStyle = `rgba(168, 85, 247, ${p.a})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (hologramMode && latestMask) {
+        // REAL-TIME AI HOLOGRAM BODY SCAN
+        ctx.fillStyle = '#040914';
+        ctx.fillRect(0, 0, w, h);
+
+        personCtx.clearRect(0, 0, w, h);
+        drawMirrored(personCtx, latestMask, w, h);
+        personCtx.globalCompositeOperation = 'source-in';
+        drawMirrored(personCtx, rawVideo, w, h);
+        personCtx.globalCompositeOperation = 'source-over';
+
+        ctx.save();
+        ctx.filter = 'hue-rotate(175deg) saturate(2.4) brightness(1.15)';
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(personCanvas, 0, 0, w, h);
+        ctx.restore();
+
+        // Hologram scanlines
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.14)';
+        for (let y = (ts * 0.05) % 10; y < h; y += 10) ctx.fillRect(0, y, w, 2);
+      } else {
+        drawMirrored(ctx, rawVideo, w, h);
+      }
+
+      // 2. MULTI-CAMERA 2ND PHONE LAYER
+      if (remoteConnected && remoteVideo.readyState >= 2) {
+        if (multiLayout === 'pip') {
+          const pw = w * 0.3, ph = h * 0.3;
+          const px = w - pw - 24, py = 24;
+          ctx.save();
+          ctx.strokeStyle = '#06b6d4';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14); ctx.stroke();
+          ctx.clip();
+          ctx.drawImage(remoteVideo, px, py, pw, ph);
+          ctx.restore();
+        } else {
+          // Split screen
+          ctx.drawImage(remoteVideo, w / 2, 0, w / 2, h);
+          ctx.fillStyle = '#06b6d4';
+          ctx.fillRect(w / 2 - 2, 0, 4, h);
         }
       }
 
-      // 144p Potato Pixelation Filter
-      if (overlays.pixel && currentMode !== 'blackout' && currentMode !== 'error') {
-        const scale = 0.05;
-        const pw = Math.max(24, Math.floor(w * scale));
-        const ph = Math.max(18, Math.floor(h * scale));
-        tempCanvas.width = pw;
-        tempCanvas.height = ph;
-        tempCtx.drawImage(canvas, 0, 0, pw, ph);
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(tempCanvas, 0, 0, pw, ph, 0, 0, w, h);
-        ctx.imageSmoothingEnabled = true;
-      }
+      // 3. AR HAND PHOTO LAYER
+      if (handArEnabled) {
+        const cx = arObj.x * w;
+        const cy = arObj.y * h;
+        const boxW = w * 0.28;
+        const boxH = boxW * 0.65;
 
-      // Cracked Glass Overlay
-      if (overlays.crack) {
-        drawScreenCrack(ctx, w, h);
-      }
-
-      // Free Tier Watermark Preview
-      if (overlays.watermark) {
         ctx.save();
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.shadowColor = arObj.grabbing ? '#06b6d4' : '#a855f7';
+        ctx.shadowBlur = arObj.grabbing ? 28 : 14;
+        ctx.strokeStyle = arObj.grabbing ? '#06b6d4' : 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = arObj.grabbing ? 5 : 2;
         ctx.beginPath();
-        ctx.roundRect(w - 195, h - 42, 180, 28, 8);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.font = '600 13px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('MagicCam Free', w - 105, h - 28);
+        ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 16);
+        ctx.stroke();
+        ctx.clip();
+
+        if (arImgLoaded) {
+          ctx.drawImage(arImg, cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+        } else {
+          const grad = ctx.createLinearGradient(cx - boxW/2, cy - boxH/2, cx + boxW/2, cy + boxH/2);
+          grad.addColorStop(0, 'rgba(6, 182, 212, 0.85)');
+          grad.addColorStop(1, 'rgba(168, 85, 247, 0.85)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+          ctx.fillStyle = '#fff';
+          ctx.font = `700 ${Math.floor(w * 0.022)}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('AR HOLOGRAM CARD', cx, cy - 6);
+          ctx.font = `500 ${Math.floor(w * 0.013)}px Inter, sans-serif`;
+          ctx.fillText(arObj.grabbing ? 'GRABBED!' : 'PINCH FINGERS TO MOVE', cx, cy + 20);
+        }
         ctx.restore();
       }
 
-      requestAnimationFrame(renderLoop);
-    }
-
-    // ==========================
-    // AUDIO: VOICE CHANGER (Web Audio API)
-    // ==========================
-    function stopVoiceChain() {
-      voiceNodes.forEach(n => { try { n.disconnect(); if (n.stop) n.stop(); } catch {} });
-      voiceNodes = [];
-      if (badMicTimer) { clearInterval(badMicTimer); badMicTimer = null; }
-    }
-
-    async function setVoiceMode(mode) {
-      document.querySelectorAll('#tab-audio .control-card').forEach(c => {
-        c.classList.toggle('active', c.dataset.voice === mode);
-      });
-      currentVoice = mode;
-      stopVoiceChain();
-
-      if (mode === 'off') {
-        if (micStream) {
-          micStream.getTracks().forEach(t => t.stop());
-          micStream = null;
-        }
-        showToast('Voice Changer OFF');
-        return;
-      }
-
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') await audioCtx.resume();
-
-        if (!micStream) {
-          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        }
-
-        const source = audioCtx.createMediaStreamSource(micStream);
-        const masterGain = audioCtx.createGain();
-        masterGain.gain.value = 1.0;
-
-        if (mode === 'robot') {
-          const osc = audioCtx.createOscillator();
-          const modGain = audioCtx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.value = 55;
-          modGain.gain.value = 0.5;
-          osc.connect(modGain.gain);
-          source.connect(modGain);
-          modGain.connect(masterGain);
-          osc.start();
-          voiceNodes.push(source, osc, modGain, masterGain);
-        }
-        else if (mode === 'monster') {
-          const biquad = audioCtx.createBiquadFilter();
-          biquad.type = 'lowpass';
-          biquad.frequency.value = 380;
-          const shaper = audioCtx.createWaveShaper();
-          const curve = new Float32Array(44100);
-          for (let i = 0; i < 44100; i++) {
-            const x = (i * 2) / 44100 - 1;
-            curve[i] = ((3 + 20) * x * 20 * (Math.PI / 180)) / (Math.PI + 20 * Math.abs(x));
-          }
-          shaper.curve = curve;
-          source.connect(biquad);
-          biquad.connect(shaper);
-          shaper.connect(masterGain);
-          voiceNodes.push(source, biquad, shaper, masterGain);
-        }
-        else if (mode === 'badmic') {
-          const gate = audioCtx.createGain();
-          source.connect(gate);
-          gate.connect(masterGain);
-          badMicTimer = setInterval(() => {
-            gate.gain.value = Math.random() > 0.45 ? 1 : 0;
-          }, 130);
-          voiceNodes.push(source, gate, masterGain);
-        }
-
-        masterGain.connect(audioCtx.destination);
-        showToast(mode.toUpperCase() + ' Voice Active (Speak now)');
-      } catch (e) {
-        showToast('Mic permission required!');
-        setVoiceMode('off');
-      }
-    }
-
-    // ==========================
-    // SYNTHESIZED SOUNDBOARD (Zero External MP3s)
-    // ==========================
-    function playSound(type) {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const now = audioCtx.currentTime;
-
-      if (type === 'knock') {
-        [0, 0.22, 0.44].forEach(offset => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(140, now + offset);
-          osc.frequency.exponentialRampToValueAtTime(45, now + offset + 0.09);
-          gain.gain.setValueAtTime(0.9, now + offset);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.1);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + offset);
-          osc.stop(now + offset + 0.11);
+      // 4. HAND TRACKING LASER DOTS
+      if ((handArEnabled || snapAiEnabled) && showHandLasers && latestHands && latestHands.length > 0) {
+        const lm = latestHands[0];
+        ctx.save();
+        [4, 8, 12].forEach(idx => {
+          const px = (isMirrored ? 1 - lm[idx].x : lm[idx].x) * w;
+          const py = lm[idx].y * h;
+          ctx.fillStyle = '#06b6d4';
+          ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
         });
-        showToast('Playing: Door Knock');
+        ctx.restore();
       }
-      else if (type === 'bell') {
-        [[659.25, 0], [523.25, 0.35]].forEach(([freq, offset]) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + offset);
-          gain.gain.setValueAtTime(0.5, now + offset);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.8);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + offset);
-          osc.stop(now + offset + 0.85);
-        });
-        showToast('Playing: Doorbell');
-      }
-      else if (type === 'static') {
-        const bufferSize = audioCtx.sampleRate * 0.4;
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-        const noise = audioCtx.createBufferSource();
-        const gain = audioCtx.createGain();
-        noise.buffer = buffer;
-        gain.gain.value = 0.25;
-        noise.connect(gain);
-        gain.connect(audioCtx.destination);
-        noise.start();
-        showToast('Playing: Mic Glitch');
-      }
+
+      requestAnimationFrame(mainLoop);
     }
+
+    // Top Buttons
+    document.getElementById('startBtn').addEventListener('click', startCamera);
+    document.getElementById('flipCamBtn').addEventListener('click', () => {
+      if (!localStream) return;
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      isMirrored = facingMode === 'user';
+      document.getElementById('mirrorBtn').classList.toggle('on', isMirrored);
+      startCamera();
+    });
+    document.getElementById('mirrorBtn').addEventListener('click', () => {
+      isMirrored = !isMirrored;
+      document.getElementById('mirrorBtn').classList.toggle('on', isMirrored);
+    });
   </script>
 </body>
 </html>
