@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MagicCam Studio — Live Test Engine</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #06080d;
+      --glass-bg: rgba(18, 22, 34, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --glass-highlight: rgba(255, 255, 255, 0.05);
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.4);
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --purple: #a855f7;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top center, #111827 0%, var(--bg-dark) 70%);
+      color: var(--text-main);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      padding-bottom: 92px;
+    }
+
+    /* Top Header */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(6, 8, 13, 0.75);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .brand-text h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-text span {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-dot.live { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .status-dot.active { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+    .status-dot.warn { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.on { background: var(--accent); border-color: var(--accent); }
+
+    /* Main Stage */
+    .stage-wrapper {
+      width: 100%;
+      max-width: 760px;
+      margin: 14px auto 0;
+      padding: 0 14px;
+    }
+
+    .camera-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 48dvh;
+      background: #000;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    canvas#outputCanvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Hidden Source Elements */
+    video.hidden-source {
+      position: fixed;
+      top: -9999px;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Start Overlay */
+    .start-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 8, 13, 0.88);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 15;
+    }
+
+    .start-overlay.hidden { display: none; }
+
+    .start-overlay i.hero-icon {
+      font-size: 38px;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .start-overlay h2 {
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .start-overlay p {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 280px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .primary-btn {
+      padding: 12px 24px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 25px var(--accent-glow);
+      transition: 0.2s;
+    }
+
+    .primary-btn:active { transform: scale(0.96); }
+
+    /* Countdown Overlay */
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .countdown-overlay.show { display: flex; }
+
+    .countdown-number {
+      font-size: 64px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.8);
+    }
+
+    .countdown-label {
+      font-size: 13px;
+      background: rgba(0,0,0,0.7);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-top: 8px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--glass-border);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s ease;
+      z-index: 50;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Controls Panel */
+    .panel-container {
+      width: 100%;
+      max-width: 760px;
+      margin: 14px auto 0;
+      padding: 0 14px;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .tab-content.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 600px) {
+      .grid-cards { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .control-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+      text-align: left;
+      color: var(--text-main);
+    }
+
+    .control-card:active { transform: scale(0.96); }
+
+    .control-card.active {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: var(--accent);
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
+    }
+
+    .control-card.danger.active {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--danger);
+    }
+
+    .control-card.purple.active {
+      background: rgba(168, 85, 247, 0.18);
+      border-color: var(--purple);
+    }
+
+    .card-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--glass-highlight);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      color: var(--text-main);
+    }
+
+    .control-card.active .card-icon {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .control-card.danger.active .card-icon { background: var(--danger); }
+    .control-card.purple.active .card-icon { background: var(--purple); }
+
+    .badge {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .badge.free { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+    .badge.pro { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .card-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    /* Slider Box */
+    .slider-box {
+      margin-top: 12px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .slider-box label {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .slider-box input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    /* Magic Action Box */
+    .magic-box {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .magic-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .magic-box-head h3 {
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .magic-box p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .action-btn:active { transform: scale(0.97); }
+    .action-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .action-btn.purple { background: var(--purple); border-color: var(--purple); color: #fff; }
+    .action-btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .action-btn:disabled { opacity: 0.45; pointer-events: none; }
+
+    .info-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      color: #fde68a;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    /* Floating Capsule Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      background: rgba(15, 20, 32, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px;
+      display: flex;
+      gap: 4px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7);
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .nav-item.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 15px var(--accent-glow);
+    }
+
+    .nav-item i { font-size: 13px; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+      <div class="brand-text">
+        <h1>MagicCam Studio</h1>
+        <span>Mobile Live Engine Test</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="status-pill">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">OFF</span>
+      </div>
+      <button class="icon-btn" id="flipCamBtn" title="Switch Front/Back Camera">
+        <i class="fa-solid fa-camera-rotate"></i>
+      </button>
+      <button class="icon-btn on" id="mirrorBtn" title="Mirror Video">
+        <i class="fa-solid fa-left-right"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"><i class="fa-solid fa-circle-info"></i><span id="toastMsg">Ready</span></div>
+
+  <!-- Hidden Source Videos -->
+  <video id="rawVideo" class="hidden-source" autoplay playsinline muted></video>
+  <video id="loopVideo" class="hidden-source" loop playsinline muted></video>
+
+  <!-- Camera Viewport -->
+  <main class="stage-wrapper">
+    <div class="camera-stage">
+      <canvas id="outputCanvas" width="1280" height="720"></canvas>
+
+      <!-- Countdown Overlay -->
+      <div class="countdown-overlay" id="countdownOverlay">
+        <div class="countdown-number" id="countdownNum">3</div>
+        <div class="countdown-label" id="countdownLabel">Step out of frame...</div>
+      </div>
+
+      <!-- Start Camera Overlay -->
+      <div class="start-overlay" id="startOverlay">
+        <i class="fa-solid fa-video hero-icon"></i>
+        <h2>Start Virtual Camera</h2>
+        <p>Allow camera access to test Freeze, Ghost Loop, Thanos Vanish, Fake Lag, and Voice Changer live.</p>
+        <button class="primary-btn" id="startCamBtn">
+          <i class="fa-solid fa-play"></i> Launch Camera
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Control Panels -->
+  <section class="panel-container">
+
+    <!-- TAB 1: VIDEO CONTROLS -->
+    <div class="tab-content active" id="tab-video">
+      <div class="section-title">
+        <span>Camera Modes</span>
+        <span style="color: var(--accent); cursor: pointer;" onclick="setMode('normal')">Reset Normal</span>
+      </div>
+
+      <div class="grid-cards">
+        <button class="control-card active" data-mode="normal" onclick="setMode('normal')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-video"></i></div>
+            <span class="badge free">Free</span>
+          </div>
+          <div class="card-title">Live Normal</div>
+          <div class="card-sub">Original clean camera feed</div>
+        </button>
+
+        <button class="control-card" data-mode="freeze" onclick="setMode('freeze')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-snowflake"></i></div>
+            <span class="badge free">Free</span>
+          </div>
+          <div class="card-title">Instant Freeze</div>
+          <div class="card-sub">1-click lock current frame</div>
+        </button>
+
+        <button class="control-card" data-mode="blackout" onclick="setMode('blackout')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-eye-slash"></i></div>
+            <span class="badge free">Free</span>
+          </div>
+          <div class="card-title">Blackout</div>
+          <div class="card-sub">Cam stays ON, screen dark</div>
+        </button>
+
+        <button class="control-card" data-mode="blur" onclick="setMode('blur')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-droplet"></i></div>
+            <span class="badge free">Free</span>
+          </div>
+          <div class="card-title">Privacy Blur</div>
+          <div class="card-sub">Soft frosted lens effect</div>
+        </button>
+
+        <button class="control-card danger" data-mode="lag" onclick="setMode('lag')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-wifi"></i></div>
+            <span class="badge pro">Pro</span>
+          </div>
+          <div class="card-title">Fake Net Lag</div>
+          <div class="card-sub">Low FPS + Reconnecting</div>
+        </button>
+
+        <button class="control-card danger" data-mode="error" onclick="setMode('error')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <span class="badge pro">Pro</span>
+          </div>
+          <div class="card-title">Driver Error</div>
+          <div class="card-sub">Realistic camera crash UI</div>
+        </button>
+      </div>
+
+      <div class="slider-box" id="blurSliderBox" style="display: none;">
+        <label><i class="fa-solid fa-sliders"></i> Blur Strength</label>
+        <input type="range" id="blurRange" min="4" max="32" value="16" />
+      </div>
+    </div>
+
+    <!-- TAB 2: MAGIC (GHOST LOOP & VANISH) -->
+    <div class="tab-content" id="tab-magic">
+      <div class="section-title"><span>Viral Pro Tricks</span></div>
+
+      <!-- Thanos Vanish Box -->
+      <div class="magic-box">
+        <div class="magic-box-head">
+          <h3><i class="fa-solid fa-hand-sparkles" style="color: var(--purple);"></i> Snap & Vanish (Dust Effect)</h3>
+          <span class="badge pro">Pro</span>
+        </div>
+        <p>1. Save an empty room background (step aside for 3s). 2. Come back and tap <b>Snap & Vanish</b> to dissolve into dust!</p>
+        <div class="btn-row">
+          <button class="action-btn" id="captureBgBtn" onclick="captureEmptyRoom()">
+            <i class="fa-solid fa-image"></i> Save Empty Room
+          </button>
+          <button class="action-btn purple" id="vanishBtn" onclick="triggerVanish()" disabled>
+            <i class="fa-solid fa-wand-sparkles"></i> Snap & Vanish
+          </button>
+        </div>
+      </div>
+
+      <!-- Ghost Loop Box -->
+      <div class="magic-box">
+        <div class="magic-box-head">
+          <h3><i class="fa-solid fa-repeat" style="color: var(--accent);"></i> Ghost Loop (AFK Mode)</h3>
+          <span class="badge pro">Pro</span>
+        </div>
+        <p>Record a 5-second natural clip of you nodding at the screen, then play it in an endless loop while you leave your desk.</p>
+        <div class="btn-row">
+          <button class="action-btn" id="recordLoopBtn" onclick="recordGhostLoop()">
+            <i class="fa-solid fa-circle-dot" style="color: var(--danger);"></i> Record 5s Loop
+          </button>
+          <button class="action-btn primary" id="playLoopBtn" onclick="toggleGhostLoop()" disabled>
+            <i class="fa-solid fa-play"></i> Play Loop
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: AUDIO & SOUNDBOARD -->
+    <div class="tab-content" id="tab-audio">
+      <div class="info-banner">
+        <i class="fa-solid fa-headphones" style="margin-top: 2px;"></i>
+        <span><b>Tip:</b> Plug in earphones before turning on live Voice Changer so your phone mic doesn't echo with the speaker.</span>
+      </div>
+
+      <div class="section-title"><span>Real-Time Voice Changer</span></div>
+      <div class="grid-cards" style="margin-bottom: 16px;">
+        <button class="control-card active" data-voice="off" onclick="setVoiceMode('off')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-microphone-slash"></i></div>
+            <span class="badge free">Free</span>
+          </div>
+          <div class="card-title">Voice Off</div>
+          <div class="card-sub">Bypass microphone</div>
+        </button>
+
+        <button class="control-card" data-voice="robot" onclick="setVoiceMode('robot')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-robot"></i></div>
+            <span class="badge free">Free</span>
+          </div>
+          <div class="card-title">Robot Voice</div>
+          <div class="card-sub">Metallic synth modulation</div>
+        </button>
+
+        <button class="control-card purple" data-voice="monster" onclick="setVoiceMode('monster')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-skull"></i></div>
+            <span class="badge pro">Pro</span>
+          </div>
+          <div class="card-title">Deep Monster</div>
+          <div class="card-sub">Heavy bass distortion</div>
+        </button>
+
+        <button class="control-card danger" data-voice="badmic" onclick="setVoiceMode('badmic')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-signal"></i></div>
+            <span class="badge pro">Pro</span>
+          </div>
+          <div class="card-title">Bad Mic Cutout</div>
+          <div class="card-sub">Chops voice like bad Wi-Fi</div>
+        </button>
+      </div>
+
+      <div class="section-title"><span>Meeting Escape Soundboard</span></div>
+      <div class="btn-row">
+        <button class="action-btn" onclick="playSound('knock')">
+          <i class="fa-solid fa-door-closed"></i> Door Knock
+        </button>
+        <button class="action-btn" onclick="playSound('bell')">
+          <i class="fa-solid fa-bell"></i> Doorbell
+        </button>
+        <button class="action-btn" onclick="playSound('static')">
+          <i class="fa-solid fa-bolt"></i> Mic Glitch
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 4: PRANK & WATERMARK -->
+    <div class="tab-content" id="tab-prank">
+      <div class="section-title"><span>Overlays & Filters</span></div>
+      <div class="grid-cards">
+        <button class="control-card danger" id="crackCard" onclick="toggleOverlay('crack')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-burst"></i></div>
+            <span class="badge pro">Pro</span>
+          </div>
+          <div class="card-title">Screen Break</div>
+          <div class="card-sub">Cracked camera glass prank</div>
+        </button>
+
+        <button class="control-card" id="pixelCard" onclick="toggleOverlay('pixel')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-table-cells"></i></div>
+            <span class="badge pro">Pro</span>
+          </div>
+          <div class="card-title">144p Potato Cam</div>
+          <div class="card-sub">Ultra pixelated bad webcam</div>
+        </button>
+
+        <button class="control-card active" id="watermarkCard" onclick="toggleOverlay('watermark')">
+          <div class="card-header">
+            <div class="card-icon"><i class="fa-solid fa-copyright"></i></div>
+            <span class="badge free">Free</span>
+          </div>
+          <div class="card-title">Watermark</div>
+          <div class="card-sub">Toggle Free vs Pro badge</div>
+        </button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- Floating Capsule Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('video', this)">
+      <i class="fa-solid fa-video"></i><span>Video</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('magic', this)">
+      <i class="fa-solid fa-wand-magic-sparkles"></i><span>Magic</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('audio', this)">
+      <i class="fa-solid fa-microphone"></i><span>Audio</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('prank', this)">
+      <i class="fa-solid fa-masks-theater"></i><span>Prank</span>
+    </button>
+  </nav>
+
+  <script>
+    // DOM Elements
+    const rawVideo = document.getElementById('rawVideo');
+    const loopVideo = document.getElementById('loopVideo');
+    const canvas = document.getElementById('outputCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    const startOverlay = document.getElementById('startOverlay');
+    const startCamBtn = document.getElementById('startCamBtn');
+    const flipCamBtn = document.getElementById('flipCamBtn');
+    const mirrorBtn = document.getElementById('mirrorBtn');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const blurSliderBox = document.getElementById('blurSliderBox');
+    const blurRange = document.getElementById('blurRange');
+    const countdownOverlay = document.getElementById('countdownOverlay');
+    const countdownNum = document.getElementById('countdownNum');
+    const countdownLabel = document.getElementById('countdownLabel');
+
+    // Offscreen Canvases for Freeze, Empty Room & Pixelation
+    const freezeCanvas = document.createElement('canvas');
+    const freezeCtx = freezeCanvas.getContext('2d');
+    const bgCanvas = document.createElement('canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const tempCanvas = document.createElement('canvas');
+    const tempCtx = tempCanvas.getContext('2d');
+
+    // App State
+    let mediaStream = null;
+    let facingMode = 'user';
+    let isMirrored = true;
+    let currentMode = 'normal'; // normal, freeze, blackout, blur, lag, error, loop, vanish
+    let overlays = { crack: false, pixel: false, watermark: true };
+
+    // Lag & Animation State
+    let lastLagFrameTime = 0;
+    let lagInterval = 700;
+    let hasBgSnapshot = false;
+    let hasLoopRecorded = false;
+    let particles = [];
+    let isVanishing = false;
+
+    // Audio State
+    let audioCtx = null;
+    let micStream = null;
+    let voiceNodes = [];
+    let currentVoice = 'off';
+    let badMicTimer = null;
+
+    // Toast Helper
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    // Tab Switcher
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // Start Camera
+    async function startCamera() {
+      try {
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(t => t.stop());
+        }
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        rawVideo.srcObject = mediaStream;
+        await rawVideo.play();
+
+        canvas.width = rawVideo.videoWidth || 1280;
+        canvas.height = rawVideo.videoHeight || 720;
+        freezeCanvas.width = canvas.width;
+        freezeCanvas.height = canvas.height;
+        bgCanvas.width = canvas.width;
+        bgCanvas.height = canvas.height;
+
+        startOverlay.classList.add('hidden');
+        updateStatus('LIVE', 'live');
+        showToast('Virtual Camera Active');
+        requestAnimationFrame(renderLoop);
+      } catch (err) {
+        console.error(err);
+        showToast('Camera blocked! Open on HTTPS or CodePen.');
+      }
+    }
+
+    startCamBtn.addEventListener('click', startCamera);
+
+    flipCamBtn.addEventListener('click', () => {
+      if (!mediaStream) return showToast('Start camera first');
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      isMirrored = facingMode === 'user';
+      mirrorBtn.classList.toggle('on', isMirrored);
+      startCamera();
+    });
+
+    mirrorBtn.addEventListener('click', () => {
+      isMirrored = !isMirrored;
+      mirrorBtn.classList.toggle('on', isMirrored);
+      showToast(isMirrored ? 'Mirror ON' : 'Mirror OFF');
+    });
+
+    function updateStatus(text, dotClass) {
+      statusText.textContent = text;
+      statusDot.className = 'status-dot ' + dotClass;
+    }
+
+    // Helper: Draw video with mirror support
+    function drawSource(targetCtx, source, w, h) {
+      targetCtx.save();
+      if (isMirrored && source === rawVideo) {
+        targetCtx.translate(w, 0);
+        targetCtx.scale(-1, 1);
+      }
+      targetCtx.drawImage(source, 0, 0, w, h);
+      targetCtx.restore();
+    }
+
+    // Mode Switching
+    function setMode(mode) {
+      if (!mediaStream && mode !== 'normal') {
+        showToast('Start camera first');
+        return;
+      }
+
+      if (mode === 'freeze') {
+        drawSource(freezeCtx, rawVideo, canvas.width, canvas.height);
+      }
+
+      if (mode !== 'loop' && !loopVideo.paused) {
+        loopVideo.pause();
+        document.getElementById('playLoopBtn').innerHTML = '<i class="fa-solid fa-play"></i> Play Loop';
+      }
+
+      currentMode = mode;
+      blurSliderBox.style.display = mode === 'blur' ? 'flex' : 'none';
+
+      document.querySelectorAll('#tab-video .control-card').forEach(card => {
+        card.classList.toggle('active', card.dataset.mode === mode);
+      });
+
+      const statusMap = {
+        normal: ['LIVE', 'live'],
+        freeze: ['FROZEN', 'active'],
+        blackout: ['BLACKOUT', 'active'],
+        blur: ['BLURRED', 'warn'],
+        lag: ['LAGGING', 'warn'],
+        error: ['ERROR UI', 'active'],
+        loop: ['GHOST LOOP', 'warn'],
+        vanish: ['VANISHED', 'active']
+      };
+      const [label, dot] = statusMap[mode] || ['LIVE', 'live'];
+      updateStatus(label, dot);
+    }
+
+    // Overlays Toggle
+    function toggleOverlay(name) {
+      overlays[name] = !overlays[name];
+      document.getElementById(name + 'Card').classList.toggle('active', overlays[name]);
+      showToast(name.toUpperCase() + (overlays[name] ? ' ON' : ' OFF'));
+    }
+
+    // Countdown Helper
+    function runCountdown(seconds, label) {
+      return new Promise(resolve => {
+        countdownLabel.textContent = label;
+        countdownOverlay.classList.add('show');
+        let count = seconds;
+        countdownNum.textContent = count;
+        const timer = setInterval(() => {
+          count--;
+          if (count <= 0) {
+            clearInterval(timer);
+            countdownOverlay.classList.remove('show');
+            resolve();
+          } else {
+            countdownNum.textContent = count;
+          }
+        }, 1000);
+      });
+    }
+
+    // MAGIC 1: Empty Room + Thanos Dust Vanish
+    async function captureEmptyRoom() {
+      if (!mediaStream) return showToast('Start camera first');
+      await runCountdown(3, 'Step out of the camera view...');
+      drawSource(bgCtx, rawVideo, canvas.width, canvas.height);
+      hasBgSnapshot = true;
+      document.getElementById('vanishBtn').disabled = false;
+      showToast('Empty room saved! Come back & tap Vanish.');
+    }
+
+    function triggerVanish() {
+      if (!hasBgSnapshot) return;
+      if (currentMode === 'vanish') {
+        setMode('normal');
+        document.getElementById('vanishBtn').innerHTML = '<i class="fa-solid fa-wand-sparkles"></i> Snap & Vanish';
+        return;
+      }
+
+      // Capture current frame & generate dust particles
+      drawSource(freezeCtx, rawVideo, canvas.width, canvas.height);
+      particles = [];
+      const blockSize = Math.max(16, Math.floor(canvas.width / 42));
+
+      for (let y = 0; y < canvas.height; y += blockSize) {
+        for (let x = 0; x < canvas.width; x += blockSize) {
+          particles.push({
+            sx: x, sy: y,
+            x: x, y: y,
+            size: blockSize,
+            vx: 1.5 + Math.random() * 6,
+            vy: -1 - Math.random() * 4,
+            alpha: 1,
+            delay: (x / canvas.width) * 18 + Math.random() * 12
+          });
+        }
+      }
+
+      isVanishing = true;
+      setMode('vanish');
+      document.getElementById('vanishBtn').innerHTML = '<i class="fa-solid fa-rotate-left"></i> Reappear';
+      showToast('Snapped! Dissolving into dust...');
+    }
+
+    // MAGIC 2: 5-Second Ghost Loop (AFK Mode)
+    async function recordGhostLoop() {
+      if (!mediaStream) return showToast('Start camera first');
+      const recBtn = document.getElementById('recordLoopBtn');
+      recBtn.disabled = true;
+
+      // Record from canvas (mirrored normal feed) for 5 seconds
+      setMode('normal');
+      const chunks = [];
+      const stream = canvas.captureStream(25);
+      let recorder;
+      try {
+        recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      } catch {
+        recorder = new MediaRecorder(stream);
+      }
+
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+        loopVideo.src = URL.createObjectURL(blob);
+        hasLoopRecorded = true;
+        document.getElementById('playLoopBtn').disabled = false;
+        recBtn.disabled = false;
+        showToast('5s Ghost Loop ready! Tap Play Loop.');
+      };
+
+      recorder.start();
+      await runCountdown(5, 'Recording Ghost Loop — act natural...');
+      recorder.stop();
+    }
+
+    function toggleGhostLoop() {
+      if (!hasLoopRecorded) return;
+      const btn = document.getElementById('playLoopBtn');
+      if (currentMode === 'loop') {
+        setMode('normal');
+        btn.innerHTML = '<i class="fa-solid fa-play"></i> Play Loop';
+      } else {
+        loopVideo.play();
+        setMode('loop');
+        btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop Loop';
+        showToast('AFK Ghost Loop Active');
+      }
+    }
+
+    // Draw Cracked Glass Prank
+    function drawScreenCrack(c, w, h) {
+      const cx = w * 0.62, cy = h * 0.42;
+      c.save();
+      c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      c.shadowColor = 'rgba(0,0,0,0.8)';
+      c.shadowBlur = 4;
+
+      const rays = [
+        [0, 0, -350, -280], [0, 0, 290, -250], [0, 0, 420, 80],
+        [0, 0, 240, 390], [0, 0, -180, 410], [0, 0, -480, 90],
+        [0, 0, -120, -380], [0, 0, 380, -90]
+      ];
+      rays.forEach(([x1, y1, x2, y2]) => {
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(cx + x1, cy + y1);
+        c.lineTo(cx + x2 * 0.45 + 15, cy + y2 * 0.45 - 12);
+        c.lineTo(cx + x2, cy + y2);
+        c.stroke();
+      });
+
+      // Spider rings
+      [35, 80, 145].forEach(r => {
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.arc(cx, cy, r, 0, Math.PI * 2);
+        c.stroke();
+      });
+
+      // Impact center
+      c.fillStyle = 'rgba(255,255,255,0.9)';
+      c.beginPath();
+      c.arc(cx, cy, 8, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    // Main Render Pipeline (60fps optimized)
+    function renderLoop(timestamp) {
+      if (!mediaStream) return;
+      const w = canvas.width;
+      const h = canvas.height;
+
+      if (currentMode === 'normal') {
+        drawSource(ctx, rawVideo, w, h);
+      }
+      else if (currentMode === 'freeze') {
+        ctx.drawImage(freezeCanvas, 0, 0, w, h);
+      }
+      else if (currentMode === 'blackout') {
+        ctx.fillStyle = '#050507';
+        ctx.fillRect(0, 0, w, h);
+      }
+      else if (currentMode === 'blur') {
+        ctx.save();
+        ctx.filter = `blur(${blurRange.value}px)`;
+        drawSource(ctx, rawVideo, w, h);
+        ctx.restore();
+      }
+      else if (currentMode === 'lag') {
+        if (timestamp - lastLagFrameTime > lagInterval) {
+          drawSource(freezeCtx, rawVideo, w, h);
+          lastLagFrameTime = timestamp;
+          lagInterval = 450 + Math.random() * 900;
+        }
+        ctx.drawImage(freezeCanvas, 0, 0, w, h);
+
+        // Realistic Reconnecting Pill
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+        const bw = 240, bh = 44;
+        ctx.beginPath();
+        ctx.roundRect(w / 2 - bw / 2, h / 2 - bh / 2, bw, bh, 12);
+        ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '600 18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const dots = '.'.repeat(Math.floor(timestamp / 400) % 4);
+        ctx.fillText('Reconnecting' + dots, w / 2, h / 2);
+        ctx.restore();
+      }
+      else if (currentMode === 'error') {
+        ctx.fillStyle = '#0f1117';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '700 28px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('CAMERA DRIVER ERROR (0xA00F4244)', w / 2, h / 2 - 14);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '400 18px Inter, sans-serif';
+        ctx.fillText('Video device disconnected. Attempting hardware reset...', w / 2, h / 2 + 24);
+      }
+      else if (currentMode === 'loop' && hasLoopRecorded) {
+        ctx.drawImage(loopVideo, 0, 0, w, h);
+      }
+      else if (currentMode === 'vanish' && hasBgSnapshot) {
+        // Draw saved empty background
+        ctx.drawImage(bgCanvas, 0, 0, w, h);
+
+        // Animate dissolving dust blocks
+        if (isVanishing) {
+          let activeParticles = 0;
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            if (p.alpha <= 0.02) continue;
+            activeParticles++;
+            if (p.delay > 0) {
+              p.delay--;
+            } else {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.alpha -= 0.028;
+            }
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.drawImage(freezeCanvas, p.sx, p.sy, p.size, p.size, p.x, p.y, p.size, p.size);
+            ctx.restore();
+          }
+          if (activeParticles === 0) isVanishing = false;
+        }
+      }
+
+      // 144p Potato Pixelation Filter
+      if (overlays.pixel && currentMode !== 'blackout' && currentMode !== 'error') {
+        const scale = 0.05;
+        const pw = Math.max(24, Math.floor(w * scale));
+        const ph = Math.max(18, Math.floor(h * scale));
+        tempCanvas.width = pw;
+        tempCanvas.height = ph;
+        tempCtx.drawImage(canvas, 0, 0, pw, ph);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(tempCanvas, 0, 0, pw, ph, 0, 0, w, h);
+        ctx.imageSmoothingEnabled = true;
+      }
+
+      // Cracked Glass Overlay
+      if (overlays.crack) {
+        drawScreenCrack(ctx, w, h);
+      }
+
+      // Free Tier Watermark Preview
+      if (overlays.watermark) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.beginPath();
+        ctx.roundRect(w - 195, h - 42, 180, 28, 8);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('MagicCam Free', w - 105, h - 28);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // ==========================
+    // AUDIO: VOICE CHANGER (Web Audio API)
+    // ==========================
+    function stopVoiceChain() {
+      voiceNodes.forEach(n => { try { n.disconnect(); if (n.stop) n.stop(); } catch {} });
+      voiceNodes = [];
+      if (badMicTimer) { clearInterval(badMicTimer); badMicTimer = null; }
+    }
+
+    async function setVoiceMode(mode) {
+      document.querySelectorAll('#tab-audio .control-card').forEach(c => {
+        c.classList.toggle('active', c.dataset.voice === mode);
+      });
+      currentVoice = mode;
+      stopVoiceChain();
+
+      if (mode === 'off') {
+        if (micStream) {
+          micStream.getTracks().forEach(t => t.stop());
+          micStream = null;
+        }
+        showToast('Voice Changer OFF');
+        return;
+      }
+
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+        if (!micStream) {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+
+        const source = audioCtx.createMediaStreamSource(micStream);
+        const masterGain = audioCtx.createGain();
+        masterGain.gain.value = 1.0;
+
+        if (mode === 'robot') {
+          const osc = audioCtx.createOscillator();
+          const modGain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.value = 55;
+          modGain.gain.value = 0.5;
+          osc.connect(modGain.gain);
+          source.connect(modGain);
+          modGain.connect(masterGain);
+          osc.start();
+          voiceNodes.push(source, osc, modGain, masterGain);
+        }
+        else if (mode === 'monster') {
+          const biquad = audioCtx.createBiquadFilter();
+          biquad.type = 'lowpass';
+          biquad.frequency.value = 380;
+          const shaper = audioCtx.createWaveShaper();
+          const curve = new Float32Array(44100);
+          for (let i = 0; i < 44100; i++) {
+            const x = (i * 2) / 44100 - 1;
+            curve[i] = ((3 + 20) * x * 20 * (Math.PI / 180)) / (Math.PI + 20 * Math.abs(x));
+          }
+          shaper.curve = curve;
+          source.connect(biquad);
+          biquad.connect(shaper);
+          shaper.connect(masterGain);
+          voiceNodes.push(source, biquad, shaper, masterGain);
+        }
+        else if (mode === 'badmic') {
+          const gate = audioCtx.createGain();
+          source.connect(gate);
+          gate.connect(masterGain);
+          badMicTimer = setInterval(() => {
+            gate.gain.value = Math.random() > 0.45 ? 1 : 0;
+          }, 130);
+          voiceNodes.push(source, gate, masterGain);
+        }
+
+        masterGain.connect(audioCtx.destination);
+        showToast(mode.toUpperCase() + ' Voice Active (Speak now)');
+      } catch (e) {
+        showToast('Mic permission required!');
+        setVoiceMode('off');
+      }
+    }
+
+    // ==========================
+    // SYNTHESIZED SOUNDBOARD (Zero External MP3s)
+    // ==========================
+    function playSound(type) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+
+      if (type === 'knock') {
+        [0, 0.22, 0.44].forEach(offset => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(140, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(45, now + offset + 0.09);
+          gain.gain.setValueAtTime(0.9, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.1);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.11);
+        });
+        showToast('Playing: Door Knock');
+      }
+      else if (type === 'bell') {
+        [[659.25, 0], [523.25, 0.35]].forEach(([freq, offset]) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + offset);
+          gain.gain.setValueAtTime(0.5, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.8);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.85);
+        });
+        showToast('Playing: Doorbell');
+      }
+      else if (type === 'static') {
+        const bufferSize = audioCtx.sampleRate * 0.4;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = audioCtx.createBufferSource();
+        const gain = audioCtx.createGain();
+        noise.buffer = buffer;
+        gain.gain.value = 0.25;
+        noise.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start();
+        showToast('Playing: Mic Glitch');
+      }
+    }
+  </script>
+</body>
+</html>
