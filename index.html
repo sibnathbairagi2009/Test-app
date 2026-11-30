@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MagicCam AI Studio — Pro V6</title>
+  <title>MagicCam AI Studio — Pro V7</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -18,17 +18,17 @@
   <style>
     :root {
       --bg: #030407;
-      /* Ultra-Clear iPhone / macOS VisionOS Glassmorphism */
-      --glass: rgba(255, 255, 255, 0.08);
-      --glass-deep: rgba(16, 18, 26, 0.56);
-      --glass-border: rgba(255, 255, 255, 0.18);
-      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 20px 50px rgba(0, 0, 0, 0.55);
-      --glass-pill-rim: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 10px 30px rgba(0, 0, 0, 0.42);
+      --glass: rgba(255, 255, 255, 0.09);
+      --glass-deep: rgba(14, 16, 24, 0.58);
+      --glass-border: rgba(255, 255, 255, 0.19);
+      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 20px 55px rgba(0, 0, 0, 0.58);
+      --glass-pill: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 10px 28px rgba(0, 0, 0, 0.44);
       --text: #ffffff;
       --muted: rgba(255, 255, 255, 0.64);
       --ink: #07080d;
       --red: #ff3b30;
       --green: #30d158;
+      --yellow: #ffd60a;
       --cyan: #64d2ff;
       --purple: #bf5af2;
       --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -38,12 +38,8 @@
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
 
     html, body {
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font);
+      width: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text); font-family: var(--font);
       -webkit-font-smoothing: antialiased;
     }
 
@@ -51,7 +47,7 @@
     .stage-root {
       position: fixed; inset: 0; width: 100vw; height: 100dvh;
       display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at 50% 30%, #141824 0%, #030407 80%);
+      background: radial-gradient(circle at 50% 30%, #141926 0%, #030407 80%);
       overflow: hidden;
     }
 
@@ -67,20 +63,15 @@
       background: #000; touch-action: none;
       box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85);
     }
-    canvas#outputCanvas.framed {
-      border-radius: 20px;
-      border: 1px solid var(--glass-border);
-    }
+    canvas#outputCanvas.framed { border-radius: 20px; border: 1px solid var(--glass-border); }
 
     video.hidden { position: fixed; top: -9999px; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
-    /* Subtle Edge Blur Vignettes */
     .edge-top, .edge-bottom {
       position: fixed; left: 0; right: 0; pointer-events: none; z-index: 12; transition: opacity 0.25s;
     }
-    .edge-top { top: 0; height: 84px; background: linear-gradient(to bottom, rgba(3,4,7,0.68), transparent); }
-    .edge-bottom { bottom: 0; height: 120px; background: linear-gradient(to top, rgba(3,4,7,0.78), transparent); }
-
+    .edge-top { top: 0; height: 84px; background: linear-gradient(to bottom, rgba(3,4,7,0.7), transparent); }
+    .edge-bottom { bottom: 0; height: 155px; background: linear-gradient(to top, rgba(3,4,7,0.86), transparent); }
     body.clean-view .hud-el { opacity: 0 !important; pointer-events: none !important; }
 
     /* ================= ULTRA-CLEAR GLASS TOP BAR ================= */
@@ -92,18 +83,19 @@
 
     .glass-pill {
       pointer-events: auto;
-      display: inline-flex; align-items: center; gap: 10px;
-      padding: 8px 15px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 8px 14px; border-radius: 999px;
       background: var(--glass);
-      backdrop-filter: blur(34px) saturate(200%);
-      -webkit-backdrop-filter: blur(34px) saturate(200%);
+      backdrop-filter: blur(34px) saturate(210%);
+      -webkit-backdrop-filter: blur(34px) saturate(210%);
       border: 1px solid var(--glass-border);
-      box-shadow: var(--glass-pill-rim);
+      box-shadow: var(--glass-pill);
     }
 
     .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
     .dot.live { background: var(--green); box-shadow: 0 0 10px var(--green); }
     .dot.ai { background: var(--purple); box-shadow: 0 0 10px var(--purple); }
+    .dot.warn { background: var(--yellow); box-shadow: 0 0 10px var(--yellow); }
     .dot.rec { background: var(--red); box-shadow: 0 0 10px var(--red); animation: pulse 1s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
@@ -115,13 +107,12 @@
     .circle-btn {
       width: 38px; height: 38px; border-radius: 999px;
       background: var(--glass);
-      backdrop-filter: blur(34px) saturate(200%);
-      -webkit-backdrop-filter: blur(34px) saturate(200%);
+      backdrop-filter: blur(34px) saturate(210%);
+      -webkit-backdrop-filter: blur(34px) saturate(210%);
       border: 1px solid var(--glass-border);
-      box-shadow: var(--glass-pill-rim);
+      box-shadow: var(--glass-pill);
       color: var(--text); font-size: 13.5px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      transition: 0.18s;
+      display: flex; align-items: center; justify-content: center; transition: 0.18s;
     }
     .circle-btn:hover { background: rgba(255, 255, 255, 0.18); }
     .circle-btn.active { background: #fff; color: var(--ink); border-color: #fff; }
@@ -130,26 +121,48 @@
     .restore-btn { position: fixed; top: 16px; right: 16px; z-index: 60; display: none; }
     body.clean-view .restore-btn { display: flex; }
 
-    /* ================= LIVE CAMERA CUT SWITCHER ================= */
-    .switcher {
-      position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); z-index: 28;
-      display: none; align-items: center; gap: 6px; padding: 6px;
-      max-width: calc(100vw - 32px); overflow-x: auto; border-radius: 999px;
+    /* ================= HERO QUICK-TRICK STRIP (MAIN EXTENSION FEATURES FRONT & CENTER) ================= */
+    .quick-tricks {
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); z-index: 29;
+      display: flex; align-items: center; gap: 6px; padding: 6px;
+      max-width: calc(100vw - 24px); overflow-x: auto; border-radius: 999px;
       background: var(--glass);
-      backdrop-filter: blur(34px) saturate(200%);
-      -webkit-backdrop-filter: blur(34px) saturate(200%);
+      backdrop-filter: blur(34px) saturate(210%);
+      -webkit-backdrop-filter: blur(34px) saturate(210%);
       border: 1px solid var(--glass-border);
-      box-shadow: var(--glass-pill-rim);
+      box-shadow: var(--glass-pill);
+      transition: opacity 0.25s;
+    }
+    .quick-tricks::-webkit-scrollbar { display: none; }
+
+    .trick-chip {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff; padding: 7px 13px; border-radius: 999px;
+      font-family: var(--font); font-size: 11.5px; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.16s;
+    }
+    .trick-chip:hover { background: rgba(255, 255, 255, 0.16); }
+    .trick-chip.on-purple { background: var(--purple); border-color: var(--purple); color: #fff; box-shadow: 0 0 16px rgba(191,90,242,0.45); }
+    .trick-chip.on-red { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 0 16px rgba(255,59,48,0.45); }
+    .trick-chip.on-white { background: #fff; border-color: #fff; color: var(--ink); }
+
+    /* Multi-Cam Live Cut Strip (Appears above Quick Tricks when 2+ cams linked) */
+    .switcher {
+      position: fixed; bottom: 138px; left: 50%; transform: translateX(-50%); z-index: 28;
+      display: none; align-items: center; gap: 5px; padding: 5px;
+      max-width: calc(100vw - 32px); overflow-x: auto; border-radius: 999px;
+      background: var(--glass); backdrop-filter: blur(30px);
+      border: 1px solid var(--glass-border); box-shadow: var(--glass-pill);
       transition: opacity 0.25s;
     }
     .switcher.show { display: flex; }
     .switcher::-webkit-scrollbar { display: none; }
-
     .cut-chip {
-      border: none; background: rgba(255, 255, 255, 0.08); color: #fff;
-      padding: 7px 14px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
-      white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
-      transition: 0.18s;
+      border: none; background: rgba(255,255,255,0.08); color: #fff;
+      padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
     }
     .cut-chip.active { background: #fff; color: var(--ink); }
     .cut-chip .pip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
@@ -157,8 +170,7 @@
     /* ================= FLOATING CAPSULE DOCK (ICON-ONLY) ================= */
     .dock {
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 35;
-      display: flex; align-items: center; gap: 5px; padding: 7px;
-      border-radius: 999px;
+      display: flex; align-items: center; gap: 5px; padding: 7px; border-radius: 999px;
       background: var(--glass);
       backdrop-filter: blur(38px) saturate(210%);
       -webkit-backdrop-filter: blur(38px) saturate(210%);
@@ -169,12 +181,12 @@
 
     .dock-btn {
       width: 44px; height: 44px; border-radius: 999px; border: none;
-      background: transparent; color: rgba(255, 255, 255, 0.78);
+      background: transparent; color: rgba(255, 255, 255, 0.8);
       font-size: 16px; cursor: pointer; position: relative;
       display: flex; align-items: center; justify-content: center;
       transition: 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
-    .dock-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .dock-btn:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
     .dock-btn.active { background: #fff; color: var(--ink); }
     .dock-btn.hero-btn { color: var(--purple); }
     .dock-btn.hero-btn.active { background: var(--purple); color: #fff; box-shadow: 0 0 18px rgba(191, 90, 242, 0.55); }
@@ -194,7 +206,7 @@
     /* ================= ULTRA-CLEAR FLOATING GLASS DRAWER ================= */
     .drawer {
       position: fixed; right: 16px; top: 68px; bottom: 86px;
-      width: min(365px, calc(100vw - 32px)); z-index: 34;
+      width: min(368px, calc(100vw - 32px)); z-index: 34;
       background: var(--glass-deep);
       backdrop-filter: blur(42px) saturate(210%);
       -webkit-backdrop-filter: blur(42px) saturate(210%);
@@ -214,13 +226,11 @@
     .drawer-head h3 { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .drawer-x {
       width: 28px; height: 28px; border-radius: 999px; border: none;
-      background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer;
+      background: rgba(255, 255, 255, 0.12); color: #fff; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
     }
 
-    .drawer-body {
-      flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 13px;
-    }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 13px; }
     .drawer-body::-webkit-scrollbar { width: 4px; }
     .drawer-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 99px; }
 
@@ -233,9 +243,9 @@
       border-radius: 18px; padding: 14px;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
-    .g-card.highlight {
-      background: linear-gradient(145deg, rgba(191, 90, 242, 0.14), rgba(100, 210, 255, 0.08));
-      border-color: rgba(191, 90, 242, 0.35);
+    .g-card.hero-card {
+      background: linear-gradient(145deg, rgba(191, 90, 242, 0.16), rgba(100, 210, 255, 0.09));
+      border-color: rgba(191, 90, 242, 0.4);
     }
 
     .g-label {
@@ -247,7 +257,6 @@
 
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 
     .g-btn {
@@ -264,23 +273,12 @@
     .g-btn.red { background: var(--red); color: #fff; border-color: var(--red); }
     .g-btn:disabled { opacity: 0.35; pointer-events: none; }
 
-    /* Sliders & Inputs */
     .slider-wrap { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
     .slider-wrap:last-child { margin-bottom: 0; }
     .slider-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
     .slider-meta strong { font-family: var(--mono); color: #fff; }
     input[type="range"] { width: 100%; accent-color: #fff; cursor: pointer; }
 
-    .g-input {
-      width: 100%; padding: 9px 12px; border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(0, 0, 0, 0.32);
-      color: #fff; font-family: var(--font); font-size: 12px; outline: none;
-      margin-bottom: 8px; user-select: text;
-    }
-    .g-input:focus { border-color: rgba(255, 255, 255, 0.45); }
-    textarea.g-input { min-height: 76px; resize: vertical; line-height: 1.45; }
-
-    /* Camera Row */
     .cam-row {
       display: flex; align-items: center; justify-content: space-between;
       padding: 10px 12px; border-radius: 14px;
@@ -296,7 +294,6 @@
       display: flex; align-items: center; justify-content: center;
     }
 
-    /* QR Box */
     .qr-box {
       display: none; flex-direction: column; align-items: center; gap: 10px;
       margin-top: 12px; padding: 14px; border-radius: 16px;
@@ -305,7 +302,6 @@
     .qr-box.show { display: flex; }
     .qr-frame { background: #fff; padding: 10px; border-radius: 14px; display: inline-flex; }
 
-    /* Countdown */
     .countdown {
       position: fixed; inset: 0; z-index: 70; background: rgba(3, 4, 7, 0.65);
       backdrop-filter: blur(10px); display: none; flex-direction: column;
@@ -315,24 +311,7 @@
     .countdown h1 { font-size: 72px; font-weight: 700; }
     .countdown span { font-size: 13px; background: rgba(255,255,255,0.14); padding: 7px 16px; border-radius: 99px; margin-top: 6px; }
 
-    /* Secret Teleprompter */
-    .tp-box {
-      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
-      width: min(560px, calc(100vw - 36px)); height: 140px; z-index: 26;
-      background: rgba(8, 10, 16, 0.62);
-      backdrop-filter: blur(22px); border: 1px solid var(--glass-border);
-      border-radius: 18px; padding: 16px 20px; overflow: hidden;
-      pointer-events: none; display: none;
-    }
-    .tp-box.show { display: block; }
-    .tp-badge {
-      position: absolute; top: 8px; right: 12px; font-family: var(--mono);
-      font-size: 9px; color: var(--green); background: rgba(48, 209, 88, 0.16);
-      padding: 2px 8px; border-radius: 99px;
-    }
-    .tp-text { font-size: 19px; line-height: 1.55; font-weight: 500; white-space: pre-wrap; color: #fff; }
-
-    /* ================= SMART AUTO-SCAN WELCOME SCREEN ================= */
+    /* SMART AUTO-SCAN WELCOME */
     .welcome {
       position: fixed; inset: 0; z-index: 50;
       background: radial-gradient(circle at 50% 25%, rgba(28, 34, 52, 0.85), rgba(3, 4, 7, 0.96));
@@ -340,12 +319,11 @@
       display: flex; align-items: center; justify-content: center; padding: 20px;
     }
     .welcome.hidden { display: none; }
-
     .welcome-card {
       width: 100%; max-width: 430px;
       background: var(--glass);
-      backdrop-filter: blur(40px) saturate(200%);
-      -webkit-backdrop-filter: blur(40px) saturate(200%);
+      backdrop-filter: blur(40px) saturate(210%);
+      -webkit-backdrop-filter: blur(40px) saturate(210%);
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-rim);
       border-radius: 28px; padding: 28px 24px; text-align: center;
@@ -361,7 +339,6 @@
     #welcomeQrWrap { display: none; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 18px; }
     #welcomeQrWrap.show { display: flex; }
 
-    /* Toast */
     .toast {
       position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-10px);
       background: #fff; color: var(--ink); padding: 8px 16px; border-radius: 999px;
@@ -370,73 +347,222 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* ================= PHONE SENDER MODE (VIDEO + MIC + QUALITY) ================= */
-    .sender-root { display: none; position: fixed; inset: 0; width: 100vw; height: 100dvh; background: #000; }
-    .sender-root.active { display: block; }
-    .sender-root video { width: 100%; height: 100%; object-fit: cover; }
+    /* ============================================================
+       IPHONE-STYLE PHONE CAMERA SENDER UI (WHEN QR IS SCANNED)
+       ============================================================ */
+    .iphone-cam {
+      display: none; position: fixed; inset: 0; width: 100vw; height: 100dvh;
+      background: #000; overflow: hidden;
+    }
+    .iphone-cam.active { display: block; }
 
-    .sender-top {
-      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 20;
+    .iphone-viewfinder {
+      position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
+    }
+    .iphone-viewfinder video {
+      width: 100%; height: 100%; object-fit: cover;
+      transition: transform 0.12s ease-out;
+    }
+
+    /* Top Minimal Bar (Like iPhone Camera) */
+    .ios-top {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 30;
       display: flex; align-items: center; justify-content: space-between;
     }
 
-    .sender-sheet {
-      position: fixed; bottom: 16px; left: 16px; right: 16px; z-index: 20;
-      max-width: 440px; margin: 0 auto;
-      background: var(--glass-deep);
-      backdrop-filter: blur(38px) saturate(200%);
-      -webkit-backdrop-filter: blur(38px) saturate(200%);
-      border: 1px solid var(--glass-border);
+    /* Collapsible Resolution · FPS Pill (iPhone Style) */
+    .ios-res-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 13px; border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff; font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+      cursor: pointer; letter-spacing: 0.3px;
+    }
+    .ios-res-pill i { font-size: 9px; opacity: 0.7; }
+
+    /* Collapsible Popover Menu (Hidden until Res Pill is tapped!) */
+    .ios-res-popover {
+      position: fixed; top: 60px; left: 14px; z-index: 40;
+      width: 248px; padding: 14px; border-radius: 20px;
+      background: rgba(16, 18, 26, 0.78);
+      backdrop-filter: blur(36px) saturate(200%);
+      -webkit-backdrop-filter: blur(36px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       box-shadow: var(--glass-rim);
-      border-radius: 26px; padding: 16px;
-      display: flex; flex-direction: column; gap: 11px;
+      display: none; flex-direction: column; gap: 12px;
+    }
+    .ios-res-popover.open { display: flex; animation: popIn 0.18s ease; }
+    @keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    .ios-seg {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      background: rgba(255,255,255,0.08); padding: 4px; border-radius: 12px;
+    }
+    .ios-seg-3 { grid-template-columns: repeat(3, 1fr); }
+    .ios-seg button {
+      border: none; background: transparent; color: var(--muted);
+      padding: 7px 0; border-radius: 9px; font-family: var(--mono);
+      font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .ios-seg button.active { background: var(--yellow); color: #000; }
+
+    .ios-top-right { display: flex; align-items: center; gap: 8px; }
+    .ios-icon-btn {
+      width: 38px; height: 38px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(22px);
+      color: #fff; font-size: 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ios-icon-btn.on { background: var(--yellow); color: #000; border-color: var(--yellow); }
+    .ios-icon-btn.muted { background: var(--red); color: #fff; border-color: var(--red); }
+
+    /* Bottom iPhone Camera Controls (Lens Ring + Zoom + Shutter) */
+    .ios-bottom {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      padding: 18px 18px 28px;
+      background: linear-gradient(to top, rgba(0,0,0,0.88) 45%, transparent);
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
     }
 
-    .q-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .q-pill {
-      padding: 9px 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16);
-      background: rgba(255,255,255,0.07); color: #fff;
-      font-family: var(--mono); font-size: 11px; font-weight: 600; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    /* Smooth Zoom Slider (Collapsible / Toggleable) */
+    .ios-zoom-slider-wrap {
+      width: min(290px, 84vw);
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 14px; border-radius: 999px;
+      background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
-    .q-pill span { font-family: var(--font); font-size: 9px; color: var(--muted); }
-    .q-pill.active { background: #fff; color: var(--ink); border-color: #fff; }
-    .q-pill.active span { color: #475569; }
+    .ios-zoom-slider-wrap span { font-family: var(--mono); font-size: 11px; color: var(--yellow); min-width: 34px; text-align: center; font-weight: 600; }
+
+    /* Physical Multi-Lens Selector Pill (0.5x / 1x / 2x / etc.) */
+    .ios-lens-bar {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px;
+      border-radius: 999px; background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.14);
+      max-width: 92vw; overflow-x: auto;
+    }
+    .ios-lens-bar::-webkit-scrollbar { display: none; }
+    .lens-dot {
+      min-width: 36px; height: 36px; padding: 0 9px; border-radius: 999px;
+      border: none; background: rgba(255, 255, 255, 0.12);
+      color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: 0.16s;
+    }
+    .lens-dot.active { background: #fff; color: #000; transform: scale(1.06); }
+
+    /* Shutter Row */
+    .ios-shutter-row {
+      width: 100%; max-width: 340px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .ios-live-pill {
+      min-width: 82px; padding: 6px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12); font-family: var(--mono);
+      font-size: 10px; font-weight: 700; text-align: center; color: var(--muted);
+    }
+    .ios-live-pill.streaming { background: rgba(48, 209, 88, 0.22); color: var(--green); border: 1px solid rgba(48,209,88,0.4); }
+
+    /* iPhone Shutter Button */
+    .ios-shutter {
+      width: 72px; height: 72px; border-radius: 999px;
+      border: 4px solid #fff; background: transparent;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: 0.18s;
+    }
+    .ios-shutter-inner {
+      width: 56px; height: 56px; border-radius: 999px;
+      background: var(--red); transition: 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .ios-shutter.live .ios-shutter-inner { width: 28px; height: 28px; border-radius: 8px; }
+    .ios-shutter:active { transform: scale(0.92); }
+
+    .ios-flip-btn {
+      width: 46px; height: 46px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.14); backdrop-filter: blur(20px);
+      color: #fff; font-size: 17px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
   </style>
 </head>
 <body>
 
-  <!-- ================= PHONE SENDER UI (VIDEO + MIC + QUALITY) ================= -->
-  <div class="sender-root" id="senderRoot">
-    <video id="senderVideo" autoplay playsinline muted></video>
+  <!-- =========================================================
+       IPHONE-STYLE PHONE CAMERA SENDER (AUTO-OPENS VIA QR)
+       ========================================================= -->
+  <div class="iphone-cam" id="iphoneCam">
+    <div class="iphone-viewfinder">
+      <video id="senderVideo" autoplay playsinline muted></video>
+    </div>
 
-    <div class="sender-top">
-      <div class="glass-pill">
-        <span class="dot" id="sDot"></span>
-        <span class="brand-name" id="sStatus">Ready to Link</span>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button class="circle-btn active" id="sMicBtn" title="Toggle Phone Microphone"><i class="fa-solid fa-microphone"></i></button>
-        <button class="circle-btn" id="sTorchBtn" title="Flashlight" style="display:none;"><i class="fa-solid fa-bolt"></i></button>
-        <button class="circle-btn" id="sFlipBtn" title="Flip Camera"><i class="fa-solid fa-camera-rotate"></i></button>
+    <!-- Top Minimal Bar with Collapsed Resolution·FPS Pill -->
+    <div class="ios-top">
+      <button class="ios-res-pill" id="iosResPill" onclick="toggleResPopover()">
+        <span id="iosResText">HD · 30</span>
+        <i class="fa-solid fa-chevron-down"></i>
+      </button>
+
+      <div class="ios-top-right">
+        <button class="ios-icon-btn" id="iosTorchBtn" title="Flashlight" style="display:none;"><i class="fa-solid fa-bolt"></i></button>
+        <button class="ios-icon-btn on" id="iosMicBtn" title="Microphone ON/OFF"><i class="fa-solid fa-microphone"></i></button>
       </div>
     </div>
 
-    <div class="sender-sheet">
-      <input type="text" class="g-input" id="sCamName" placeholder="Device Name (e.g. Main Phone, Desk Cam)" style="margin-bottom:0;" />
-      <div class="q-pills">
-        <button class="q-pill" onclick="setSenderQuality('480p', this)">480p<span>Cool</span></button>
-        <button class="q-pill active" onclick="setSenderQuality('720p', this)">720p<span>Smooth</span></button>
-        <button class="q-pill" onclick="setSenderQuality('1080p', this)">1080p<span>HD</span></button>
-        <button class="q-pill" onclick="setSenderQuality('4k', this)">4K<span>Max</span></button>
+    <!-- Collapsible iPhone Quality Popover (Hidden by default!) -->
+    <div class="ios-res-popover" id="iosResPopover">
+      <div>
+        <div class="g-label" style="margin-bottom:6px;"><span>Video Resolution</span></div>
+        <div class="ios-seg">
+          <button onclick="pickSenderRes('480p', this)">480p</button>
+          <button class="active" onclick="pickSenderRes('720p', this)">HD</button>
+          <button onclick="pickSenderRes('1080p', this)">FHD</button>
+          <button onclick="pickSenderRes('4k', this)">4K</button>
+        </div>
       </div>
-      <button class="g-btn primary" id="sConnectBtn" style="height:44px;border-radius:14px;font-size:13px;">
-        <i class="fa-solid fa-satellite-dish"></i> Connect Video & Mic
-      </button>
+      <div>
+        <div class="g-label" style="margin-bottom:6px;"><span>Frame Rate (FPS)</span></div>
+        <div class="ios-seg ios-seg-3">
+          <button onclick="pickSenderFps(24, this)">24</button>
+          <button class="active" onclick="pickSenderFps(30, this)">30</button>
+          <button onclick="pickSenderFps(60, this)">60</button>
+        </div>
+      </div>
+      <div style="font-size:10.5px;color:var(--muted);line-height:1.4;">
+        Lower resolution keeps your phone cool & saves mobile data.
+      </div>
+    </div>
+
+    <!-- Bottom iPhone Camera Deck: Zoom + Multi-Lens + Shutter -->
+    <div class="ios-bottom">
+      <!-- Smooth Camera Zoom -->
+      <div class="ios-zoom-slider-wrap">
+        <i class="fa-solid fa-magnifying-glass-minus" style="font-size:11px;opacity:0.7;"></i>
+        <input type="range" id="iosZoomSlider" min="1" max="5" step="0.1" value="1" oninput="applyPhoneZoom(this.value)" />
+        <span id="iosZoomVal">1.0x</span>
+      </div>
+
+      <!-- Detected Physical Lenses (Populated Dynamically!) -->
+      <div class="ios-lens-bar" id="iosLensBar">
+        <button class="lens-dot active">1x</button>
+      </div>
+
+      <!-- Shutter / Go Live Row -->
+      <div class="ios-shutter-row">
+        <div class="ios-live-pill" id="iosLiveBadge">STANDBY</div>
+        <button class="ios-shutter" id="iosShutterBtn" title="Connect / Stream Live">
+          <div class="ios-shutter-inner"></div>
+        </button>
+        <button class="ios-flip-btn" id="iosFlipBtn" title="Switch Front / Back">
+          <i class="fa-solid fa-camera-rotate"></i>
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- ================= MAIN FULLSCREEN STUDIO ================= -->
+  <!-- =========================================================
+       MAIN FULLSCREEN MAGICCAM STUDIO (EXTENSION CORE FEATURES)
+       ========================================================= -->
   <div id="studioRoot">
     <video id="localVideo" class="hidden" autoplay playsinline muted></video>
     <video id="ghostVideo" class="hidden" loop playsinline muted></video>
@@ -458,8 +584,7 @@
         <span class="mono" id="statusLabel">STANDBY</span>
       </div>
       <div class="top-actions">
-        <button class="circle-btn" id="quickInvisBtn" title="Quick AI Body Blur Cloak" onclick="toggleQuickCloak()"><i class="fa-solid fa-user-secret"></i></button>
-        <button class="circle-btn" id="quickFreezeBtn" title="Instant Freeze" onclick="toggleFreeze()"><i class="fa-solid fa-snowflake"></i></button>
+        <button class="circle-btn" title="Reset All Effects to Normal" onclick="resetEverything()"><i class="fa-solid fa-rotate-left"></i></button>
         <button class="circle-btn" title="Clean Fullscreen View" onclick="toggleCleanView()"><i class="fa-solid fa-expand"></i></button>
       </div>
     </div>
@@ -468,41 +593,42 @@
       <i class="fa-solid fa-compress"></i>
     </button>
 
-    <!-- Countdown Overlay -->
     <div class="countdown" id="cdOverlay">
       <h1 id="cdNum">3</h1>
       <span id="cdText">Step out of camera view...</span>
     </div>
 
-    <!-- Secret Teleprompter -->
-    <div class="tp-box" id="tpBox">
-      <span class="tp-badge">HIDDEN FROM OUTPUT</span>
-      <div class="tp-text" id="tpText"></div>
-    </div>
-
-    <!-- Multi-Cam Live Cut Strip -->
+    <!-- Multi-Cam Cut Strip (Auto-shows when 2+ phones connected) -->
     <div class="switcher hud-el" id="switcherStrip"></div>
+
+    <!-- HERO QUICK-TRICK BAR (Core Viral & Meeting-Escape Features Front & Center!) -->
+    <div class="quick-tricks hud-el">
+      <button class="trick-chip" id="qt-vanish" onclick="quickVanishAction()"><i class="fa-solid fa-ghost"></i> Vanish</button>
+      <button class="trick-chip" id="qt-cloak" onclick="toggleEffect('cloak')"><i class="fa-solid fa-user-secret"></i> Body Blur</button>
+      <button class="trick-chip" id="qt-freeze" onclick="toggleEffect('freeze')"><i class="fa-solid fa-snowflake"></i> Freeze</button>
+      <button class="trick-chip" id="qt-lag" onclick="toggleEffect('lag')"><i class="fa-solid fa-wifi"></i> Fake Lag</button>
+      <button class="trick-chip" id="qt-error" onclick="toggleEffect('error')"><i class="fa-solid fa-triangle-exclamation"></i> Driver Err</button>
+      <button class="trick-chip" id="qt-crack" onclick="toggleOverlay('crack')"><i class="fa-solid fa-burst"></i> Crack</button>
+      <button class="trick-chip" id="qt-knock" onclick="playSfx('knock')"><i class="fa-solid fa-door-closed"></i> Knock SFX</button>
+    </div>
 
     <!-- Floating Icon-Only Glass Capsule Dock -->
     <nav class="dock hud-el">
-      <button class="dock-btn hero-btn" data-drawer="invis" title="AI Invisibility, Vanish & Ghost Loop" onclick="toggleDrawer('invis', this)">
+      <button class="dock-btn hero-btn" data-drawer="invis" title="Vanish, Snap AI & Ghost Loop" onclick="toggleDrawer('invis', this)">
         <i class="fa-solid fa-ghost"></i>
+      </button>
+      <button class="dock-btn" data-drawer="escapes" title="Meeting Escapes & Pranks" onclick="toggleDrawer('escapes', this)">
+        <i class="fa-solid fa-bolt"></i>
+      </button>
+      <button class="dock-btn" data-drawer="audio" title="Voice Changer & Escape Soundboard" onclick="toggleDrawer('audio', this)">
+        <i class="fa-solid fa-microphone-lines"></i>
       </button>
       <button class="dock-btn" data-drawer="cams" title="Multi-Phone QR Hub" onclick="toggleDrawer('cams', this)">
         <i class="fa-solid fa-qrcode"></i>
         <span class="badge-num" id="camBadge">0</span>
       </button>
-      <button class="dock-btn" data-drawer="filters" title="WhatsApp Filters & Studio Lighting" onclick="toggleDrawer('filters', this)">
+      <button class="dock-btn" data-drawer="filters" title="WhatsApp Filters & Size/Angle" onclick="toggleDrawer('filters', this)">
         <i class="fa-solid fa-wand-magic-sparkles"></i>
-      </button>
-      <button class="dock-btn" data-drawer="audio" title="Voice Changer, Mic & Soundboard" onclick="toggleDrawer('audio', this)">
-        <i class="fa-solid fa-microphone-lines"></i>
-      </button>
-      <button class="dock-btn" data-drawer="size" title="Stage Size, Ratio & Angle" onclick="toggleDrawer('size', this)">
-        <i class="fa-solid fa-sliders"></i>
-      </button>
-      <button class="dock-btn" data-drawer="meeting" title="Teleprompter & Name Tag" onclick="toggleDrawer('meeting', this)">
-        <i class="fa-solid fa-scroll"></i>
       </button>
       <div class="dock-sep"></div>
       <button class="dock-btn rec-btn" id="dockRecBtn" title="Record Video + Audio" onclick="toggleRecording()">
@@ -513,50 +639,102 @@
     <!-- Ultra-Clear Floating Glass Drawer -->
     <aside class="drawer hud-el" id="drawer">
       <div class="drawer-head">
-        <h3 id="drawerTitle"><i class="fa-solid fa-ghost"></i> Invisibility & Magic</h3>
+        <h3 id="drawerTitle"><i class="fa-solid fa-ghost"></i> Vanish & AI Magic</h3>
         <button class="drawer-x" onclick="closeDrawer()"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <div class="drawer-body">
 
-        <!-- 1. HIGHLIGHTED: REAL AI INVISIBILITY, PERSON BLUR & GHOST LOOP -->
+        <!-- 1. CORE HIGHLIGHT: VANISH, BODY SCAN & GHOST LOOP -->
         <div class="pane active" id="pane-invis">
-          <div class="g-card highlight">
-            <div class="g-label"><span>Live Person Scan Engine</span><span style="color:var(--cyan);">MediaPipe AI</span></div>
-            <p class="g-hint">Scans ONLY your real body live. Use <b>Body Cloak Blur</b> instantly (zero setup), or save your empty room for <b>True Invisible Vanish</b>.</p>
+          <div class="g-card hero-card">
+            <div class="g-label"><span>Real Person Vanish Engine</span><span style="color:var(--cyan);">MediaPipe AI</span></div>
+            <p class="g-hint">Scans ONLY your real body live. Use <b>Body Cloak Blur</b> immediately, or save empty room for <b>True Invisible + Finger Snap</b>!</p>
             <div class="grid-2" style="margin-bottom:8px;">
-              <button class="g-btn active" id="inv-off" onclick="setInvisMode('off')"><i class="fa-solid fa-eye"></i> Visible</button>
-              <button class="g-btn" id="inv-cloak" onclick="setInvisMode('cloak')"><i class="fa-solid fa-user-secret"></i> Body Blur</button>
+              <button class="g-btn" id="btn-cloak" onclick="toggleEffect('cloak')"><i class="fa-solid fa-user-secret"></i> Body Cloak</button>
+              <button class="g-btn" id="btn-vanish" onclick="quickVanishAction()"><i class="fa-solid fa-ghost"></i> True Invisible</button>
             </div>
-            <div class="grid-2">
-              <button class="g-btn" id="inv-vanish" onclick="triggerTrueVanish()"><i class="fa-solid fa-ghost"></i> True Invisible</button>
-              <button class="g-btn" id="inv-holo" onclick="setInvisMode('holo')"><i class="fa-solid fa-user-astronaut"></i> Hologram</button>
-            </div>
-            <div class="grid-2" style="margin-top:8px;">
+            <div class="grid-2" style="margin-bottom:8px;">
               <button class="g-btn" onclick="captureEmptyRoom()"><i class="fa-solid fa-image"></i> Save Empty Room</button>
               <button class="g-btn" id="snapAiBtn" onclick="toggleSnapAI()"><i class="fa-solid fa-hand-sparkles"></i> Snap AI: OFF</button>
+            </div>
+            <div class="grid-2">
+              <button class="g-btn" id="btn-holo" onclick="toggleEffect('holo')"><i class="fa-solid fa-user-astronaut"></i> Sci-Fi Hologram</button>
+              <button class="g-btn" id="btn-bgblur" onclick="toggleEffect('bgblur')"><i class="fa-solid fa-droplet"></i> Room Blur</button>
             </div>
           </div>
 
           <div class="g-card">
-            <div class="g-label"><span>AI Background & Ghost Loop (AFK)</span></div>
-            <div class="grid-2" style="margin-bottom:10px;">
-              <button class="g-btn" id="inv-bgblur" onclick="setInvisMode('bgblur')"><i class="fa-solid fa-droplet"></i> Room Blur</button>
-              <button class="g-btn" id="inv-bgdark" onclick="setInvisMode('bgdark')"><i class="fa-solid fa-moon"></i> Dark Studio</button>
-            </div>
+            <div class="g-label"><span>Ghost Loop (AFK Mode)</span><span style="color:var(--purple);">Pro Trick</span></div>
+            <p class="g-hint">Record 5 seconds of you nodding at the screen, then loop it endlessly while you leave your desk.</p>
             <div class="grid-2">
-              <button class="g-btn" id="recGhostBtn" onclick="recordGhostLoop()"><i class="fa-solid fa-repeat"></i> Record 5s AFK</button>
-              <button class="g-btn" id="playGhostBtn" onclick="toggleGhostLoop()" disabled><i class="fa-solid fa-play"></i> Run Ghost Loop</button>
+              <button class="g-btn" onclick="recordGhostLoop()"><i class="fa-solid fa-circle-dot" style="color:var(--red);"></i> Record 5s</button>
+              <button class="g-btn" id="playGhostBtn" onclick="toggleGhostLoop()" disabled><i class="fa-solid fa-repeat"></i> Run Loop</button>
             </div>
           </div>
         </div>
 
-        <!-- 2. MULTI-PHONE QR HUB -->
+        <!-- 2. CORE HIGHLIGHT: MEETING ESCAPES & PRANKS -->
+        <div class="pane" id="pane-escapes">
+          <div class="g-card hero-card">
+            <div class="g-label"><span>Instant Meeting Escapes</span><span style="color:var(--red);">1-Click</span></div>
+            <p class="g-hint">Make your connection look broken or camera crashed so you can smoothly exit any meeting or class.</p>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button class="g-btn" id="btn-freeze" onclick="toggleEffect('freeze')"><i class="fa-solid fa-snowflake"></i> Frame Freeze</button>
+              <button class="g-btn" id="btn-lag" onclick="toggleEffect('lag')"><i class="fa-solid fa-wifi"></i> Fake Net Lag</button>
+            </div>
+            <div class="grid-2">
+              <button class="g-btn" id="btn-error" onclick="toggleEffect('error')"><i class="fa-solid fa-triangle-exclamation"></i> Driver Error</button>
+              <button class="g-btn" id="btn-blackout" onclick="toggleEffect('blackout')"><i class="fa-solid fa-eye-slash"></i> Cam Blackout</button>
+            </div>
+          </div>
+
+          <div class="g-card">
+            <div class="g-label"><span>Viral Prank Overlays</span></div>
+            <div class="grid-2">
+              <button class="g-btn" id="ov-crack" onclick="toggleOverlay('crack')"><i class="fa-solid fa-burst"></i> Screen Crack</button>
+              <button class="g-btn" id="ov-potato" onclick="toggleOverlay('potato')"><i class="fa-solid fa-table-cells"></i> 144p Potato</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. CORE HIGHLIGHT: VOICE CHANGER & ESCAPE SOUNDBOARD -->
+        <div class="pane" id="pane-audio">
+          <div class="g-card hero-card">
+            <div class="g-label"><span>Real-Time Voice Changer</span><span style="color:var(--cyan);">Worldwide</span></div>
+            <p class="g-hint">Works with your wireless Phone Mic or PC Mic. Turn on Monitor with earphones to hear yourself.</p>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button class="g-btn" id="localMicBtn" onclick="enableLocalMic()"><i class="fa-solid fa-microphone"></i> Use PC Mic</button>
+              <button class="g-btn" id="monitorBtn" onclick="toggleMonitor()"><i class="fa-solid fa-headphones"></i> Monitor: OFF</button>
+            </div>
+            <div class="grid-2">
+              <button class="g-btn active" data-vc="normal" onclick="setVoiceFx('normal', this)">Natural Mic</button>
+              <button class="g-btn" data-vc="robot" onclick="setVoiceFx('robot', this)">Robot Synth</button>
+              <button class="g-btn" data-vc="monster" onclick="setVoiceFx('monster', this)">Deep Monster</button>
+              <button class="g-btn" data-vc="alien" onclick="setVoiceFx('alien', this)">Sci-Fi Alien</button>
+              <button class="g-btn" data-vc="cartoon" onclick="setVoiceFx('cartoon', this)">High Cartoon</button>
+              <button class="g-btn" data-vc="badmic" onclick="setVoiceFx('badmic', this)">Bad Wi-Fi Mic</button>
+            </div>
+          </div>
+
+          <div class="g-card">
+            <div class="g-label"><span>Meeting Escape Soundboard</span></div>
+            <p class="g-hint">Play realistic background sounds into your mic to give an instant excuse to leave the call.</p>
+            <div class="grid-2">
+              <button class="g-btn" onclick="playSfx('knock')"><i class="fa-solid fa-door-closed"></i> Door Knock</button>
+              <button class="g-btn" onclick="playSfx('bell')"><i class="fa-solid fa-bell"></i> Doorbell</button>
+              <button class="g-btn" onclick="playSfx('dog')"><i class="fa-solid fa-dog"></i> Dog Bark</button>
+              <button class="g-btn" onclick="playSfx('static')"><i class="fa-solid fa-bolt"></i> Mic Glitch</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. MULTI-PHONE QR HUB -->
         <div class="pane" id="pane-cams">
           <div class="g-card">
-            <div class="g-label"><span>Connected Devices</span><span id="camCountLbl">0 Live</span></div>
+            <div class="g-label"><span>Connected Cameras</span><span id="camCountLbl">0 Live</span></div>
             <div id="drawerCamList">
-              <div style="font-size:11.5px;color:var(--muted);text-align:center;padding:8px 0;">No camera linked yet.</div>
+              <div style="font-size:11.5px;color:var(--muted);text-align:center;padding:8px 0;">No camera connected yet.</div>
             </div>
             <div class="grid-2" style="margin-top:8px;">
               <button class="g-btn" onclick="addLocalCam()"><i class="fa-solid fa-laptop"></i> Local Cam</button>
@@ -564,16 +742,16 @@
             </div>
             <div class="qr-box" id="drawerQrBox">
               <div class="qr-frame"><div id="drawerQr"></div></div>
-              <div style="font-size:11px;color:var(--muted);text-align:center;" id="drawerQrMsg">Connect up to 6 phones worldwide (Video + Mic).</div>
+              <div style="font-size:11px;color:var(--muted);text-align:center;">Scan with up to 6 phones worldwide (Video + Mic).</div>
               <button class="g-btn" style="width:100%;" onclick="copyRoomLink()"><i class="fa-solid fa-copy"></i> Copy Link</button>
             </div>
           </div>
         </div>
 
-        <!-- 3. WHATSAPP-STYLE FILTERS & LIGHTING -->
+        <!-- 5. WHATSAPP FILTERS, SIZE & ANGLE -->
         <div class="pane" id="pane-filters">
           <div class="g-card">
-            <div class="g-label"><span>WhatsApp-Style Live Filters</span><span id="activeFilterName" style="color:var(--cyan);">Normal</span></div>
+            <div class="g-label"><span>WhatsApp-Style Filters</span><span id="activeFilterName" style="color:var(--cyan);">Normal</span></div>
             <div class="grid-2">
               <button class="g-btn active" data-flt="normal" onclick="setFilter('normal', this)">Normal</button>
               <button class="g-btn" data-flt="warm" onclick="setFilter('warm', this)">Warm Glow</button>
@@ -587,123 +765,33 @@
           </div>
 
           <div class="g-card">
-            <div class="g-label"><span>Fine Tune Lighting</span><span style="cursor:pointer;color:#fff;" onclick="resetColorSliders()">Reset</span></div>
-            <div class="slider-wrap">
-              <div class="slider-meta"><span>Brightness</span><strong id="bVal">100%</strong></div>
-              <input type="range" id="slB" min="60" max="150" value="100" oninput="syncSliders()" />
-            </div>
-            <div class="slider-wrap">
-              <div class="slider-meta"><span>Contrast</span><strong id="cVal">100%</strong></div>
-              <input type="range" id="slC" min="70" max="150" value="100" oninput="syncSliders()" />
-            </div>
-            <div class="slider-wrap">
-              <div class="slider-meta"><span>Saturation</span><strong id="sVal">100%</strong></div>
-              <input type="range" id="slS" min="0" max="160" value="100" oninput="syncSliders()" />
-            </div>
-          </div>
-        </div>
-
-        <!-- 4. REAL-TIME VOICE CHANGER, PHONE MIC & SOUNDBOARD -->
-        <div class="pane" id="pane-audio">
-          <div class="g-card">
-            <div class="g-label"><span>Voice Changer (Phone or PC Mic)</span></div>
-            <p class="g-hint">Works on your wireless phone mic or local PC mic. Turn on <b>Monitor</b> with headphones to hear your own effect live.</p>
-            <div class="grid-2" style="margin-bottom:8px;">
-              <button class="g-btn" id="localMicBtn" onclick="enableLocalMic()"><i class="fa-solid fa-microphone"></i> Use PC Mic</button>
-              <button class="g-btn" id="monitorBtn" onclick="toggleAudioMonitor()"><i class="fa-solid fa-headphones"></i> Monitor: OFF</button>
-            </div>
-            <div class="grid-2">
-              <button class="g-btn active" data-vc="normal" onclick="setVoiceFx('normal', this)">Natural Mic</button>
-              <button class="g-btn" data-vc="robot" onclick="setVoiceFx('robot', this)">Robot Synth</button>
-              <button class="g-btn" data-vc="monster" onclick="setVoiceFx('monster', this)">Deep Monster</button>
-              <button class="g-btn" data-vc="alien" onclick="setVoiceFx('alien', this)">Sci-Fi Alien</button>
-              <button class="g-btn" data-vc="badmic" onclick="setVoiceFx('badmic', this)" style="grid-column:span 2;">Bad Wi-Fi Cutout (Prank)</button>
-            </div>
-          </div>
-
-          <div class="g-card">
-            <div class="g-label"><span>Meeting Escape Soundboard</span></div>
-            <div class="grid-3">
-              <button class="g-btn" onclick="playSfx('knock')"><i class="fa-solid fa-door-closed"></i> Knock</button>
-              <button class="g-btn" onclick="playSfx('bell')"><i class="fa-solid fa-bell"></i> Bell</button>
-              <button class="g-btn" onclick="playSfx('static')"><i class="fa-solid fa-bolt"></i> Glitch</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. STAGE SIZE, MULTI-CAM LAYOUT & ANGLE -->
-        <div class="pane" id="pane-size">
-          <div class="g-card">
-            <div class="g-label"><span>Canvas Ratio & Layout</span></div>
-            <div class="grid-5" style="margin-bottom:10px;">
+            <div class="g-label"><span>Canvas Size, Layout & Angle</span></div>
+            <div class="grid-5" style="margin-bottom:8px;">
               <button class="g-btn active" onclick="setAspect('auto', this)">Full</button>
               <button class="g-btn" onclick="setAspect('9:16', this)">9:16</button>
               <button class="g-btn" onclick="setAspect('16:9', this)">16:9</button>
               <button class="g-btn" onclick="setAspect('4:3', this)">4:3</button>
               <button class="g-btn" onclick="setAspect('1:1', this)">1:1</button>
             </div>
-            <div class="grid-2" style="margin-bottom:12px;">
+            <div class="grid-2" style="margin-bottom:10px;">
               <button class="g-btn active" id="lay-single" onclick="setLayout('single')">Single Cut</button>
               <button class="g-btn" id="lay-pip" onclick="setLayout('pip')">PiP (Drag)</button>
               <button class="g-btn" id="lay-split" onclick="setLayout('split')">Split Dual</button>
               <button class="g-btn" id="lay-grid" onclick="setLayout('grid')">Auto Grid</button>
             </div>
-            <div class="slider-wrap">
-              <div class="slider-meta"><span>Main Screen Size</span><strong id="scaleVal">100%</strong></div>
-              <input type="range" min="55" max="100" value="100" oninput="setStageScale(this.value)" />
-            </div>
-            <div class="slider-wrap" id="pipSliderWrap" style="display:none;">
-              <div class="slider-meta"><span>PiP 2nd Cam Size</span><strong id="pipVal">28%</strong></div>
-              <input type="range" min="16" max="55" value="28" oninput="setPipSize(this.value)" />
-            </div>
-          </div>
-
-          <div class="g-card">
-            <div class="g-label"><span>Camera Angle & Zoom</span><span id="angleCamName" style="color:#fff;">None</span></div>
             <div class="grid-3" style="margin-bottom:10px;">
               <button class="g-btn" onclick="rotateCam()"><i class="fa-solid fa-rotate-right"></i> <span id="rotVal">0°</span></button>
               <button class="g-btn" id="mirrorBtn" onclick="mirrorCam()"><i class="fa-solid fa-left-right"></i> Mirror</button>
               <button class="g-btn" id="fitBtn" onclick="toggleFit()"><i class="fa-solid fa-maximize"></i> Fill</button>
             </div>
             <div class="slider-wrap">
-              <div class="slider-meta"><span>Zoom</span><strong id="zoomVal">1.0x</strong></div>
-              <input type="range" id="slZoom" min="1" max="3" step="0.05" value="1" oninput="setCamZoom(this.value)" />
+              <div class="slider-meta"><span>Main Screen Size</span><strong id="scaleVal">100%</strong></div>
+              <input type="range" min="55" max="100" value="100" oninput="setStageScale(this.value)" />
             </div>
             <div class="slider-wrap">
-              <div class="slider-meta"><span>Pan X / Y</span><strong id="panVal">0, 0</strong></div>
-              <div class="grid-2">
-                <input type="range" id="slPanX" min="-50" max="50" value="0" oninput="setCamPan()" />
-                <input type="range" id="slPanY" min="-50" max="50" value="0" oninput="setCamPan()" />
-              </div>
+              <div class="slider-meta"><span>Camera Zoom</span><strong id="zoomVal">1.0x</strong></div>
+              <input type="range" id="slZoom" min="1" max="3" step="0.05" value="1" oninput="setCamZoom(this.value)" />
             </div>
-          </div>
-        </div>
-
-        <!-- 6. MEETING PRO (TELEPROMPTER & LOWER-THIRD) -->
-        <div class="pane" id="pane-meeting">
-          <div class="g-card">
-            <div class="g-label">
-              <span>Secret Teleprompter</span>
-              <button class="g-btn" id="tpToggleBtn" style="height:24px;padding:0 10px;font-size:10px;" onclick="toggleTp()">OFF</button>
-            </div>
-            <textarea class="g-input" id="tpInput">Hello everyone, thank you for joining. Today I want to walk you through our system design and key engineering highlights...</textarea>
-            <div class="slider-wrap" style="margin-bottom:10px;">
-              <div class="slider-meta"><span>Scroll Speed</span><strong id="tpSpdLbl">1.5</strong></div>
-              <input type="range" id="slTpSpd" min="0.5" max="5" step="0.5" value="1.5" oninput="document.getElementById('tpSpdLbl').textContent=this.value" />
-            </div>
-            <div class="grid-2">
-              <button class="g-btn primary" id="tpRunBtn" onclick="toggleTpScroll()"><i class="fa-solid fa-play"></i> Scroll</button>
-              <button class="g-btn" onclick="resetTp()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
-            </div>
-          </div>
-
-          <div class="g-card">
-            <div class="g-label">
-              <span>Broadcast Lower-Third</span>
-              <button class="g-btn" id="ltToggleBtn" style="height:24px;padding:0 10px;font-size:10px;" onclick="toggleLt()">OFF</button>
-            </div>
-            <input type="text" class="g-input" id="ltName" value="Sibnath Bairagi" placeholder="Display Name" />
-            <input type="text" class="g-input" id="ltRole" value="Product Engineer · Live" placeholder="Subtitle / Role" style="margin-bottom:0;" />
           </div>
         </div>
 
@@ -713,16 +801,13 @@
     <!-- SMART AUTO-HARDWARE-SCAN WELCOME SCREEN -->
     <div class="welcome" id="welcomeScreen">
       <div class="welcome-card">
-        <div class="hw-pill" id="hwBadge"><i class="fa-solid fa-radar fa-spin"></i> Scanning Device Hardware...</div>
+        <div class="hw-pill" id="hwBadge"><i class="fa-solid fa-radar fa-spin"></i> Scanning Hardware...</div>
         <h1 id="hwTitle">MagicCam AI Studio</h1>
         <p id="hwDesc">Checking for connected cameras on this device...</p>
-
-        <!-- Auto-shows live QR immediately if NO camera is detected on PC -->
         <div id="welcomeQrWrap">
           <div class="qr-frame"><div id="welcomeQr"></div></div>
-          <span class="mono" style="color:var(--cyan);">Scan with mobile to stream Video + Mic live</span>
+          <span class="mono" style="color:var(--cyan);">Scan with phone for iPhone-style Lens + Mic link</span>
         </div>
-
         <div class="grid-2" id="hwActions" style="display:none;">
           <button class="g-btn" id="hwLocalBtn" style="height:44px;border-radius:14px;" onclick="launchLocal()">
             <i class="fa-solid fa-video"></i> Local Camera
@@ -738,7 +823,6 @@
   </div>
 
   <script>
-    // Global STUN servers for worldwide Phone <-> PC WebRTC connection
     const PEER_CFG = {
       config: {
         iceServers: [
@@ -753,111 +837,225 @@
     const urlParams = new URLSearchParams(window.location.search);
     const joinRoom = urlParams.get('join');
 
-    // ========================================================
-    // 1. PHONE SENDER MODE (VIDEO + MIC + QUALITY + TORCH)
-    // ========================================================
+    // ================================================================
+    // 1. IPHONE-STYLE PHONE CAMERA SENDER (MULTI-LENS + ZOOM + POPOVER)
+    // ================================================================
     if (joinRoom) {
       document.getElementById('studioRoot').style.display = 'none';
-      document.getElementById('senderRoot').classList.add('active');
-      bootPhoneSender(joinRoom);
+      document.getElementById('iphoneCam').classList.add('active');
+      bootIphoneSender(joinRoom);
     }
 
-    const Q_MAP = {
-      '480p':  { width: { ideal: 854 },  height: { ideal: 480 },  frameRate: { ideal: 24 } },
-      '720p':  { width: { ideal: 1280 }, height: { ideal: 720 },  frameRate: { ideal: 30 } },
-      '1080p': { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
-      '4k':    { width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 30 } }
+    const RES_SPECS = {
+      '480p':  { w: 854,  h: 480,  tag: 'SD' },
+      '720p':  { w: 1280, h: 720,  tag: 'HD' },
+      '1080p': { w: 1920, h: 1080, tag: 'FHD' },
+      '4k':    { w: 3840, h: 2160, tag: '4K' }
     };
 
-    function bootPhoneSender(targetId) {
-      let quality = '720p', facing = 'user', micOn = true, torchOn = false;
-      let stream = null, peer = null, activeCall = null;
+    function bootIphoneSender(targetId) {
+      let resKey = '720p', fpsVal = 30, facing = 'environment';
+      let selectedDeviceId = null;
+      let detectedLenses = [];
+      let micOn = true, torchOn = false, zoomVal = 1.0, hwZoomSupported = false;
+      let stream = null, peer = null, activeCall = null, isStreaming = false;
 
       const vid = document.getElementById('senderVideo');
-      const statusEl = document.getElementById('sStatus');
-      const dotEl = document.getElementById('sDot');
-      const connectBtn = document.getElementById('sConnectBtn');
-      const micBtn = document.getElementById('sMicBtn');
-      const flipBtn = document.getElementById('sFlipBtn');
-      const torchBtn = document.getElementById('sTorchBtn');
+      const resText = document.getElementById('iosResText');
+      const popover = document.getElementById('iosResPopover');
+      const torchBtn = document.getElementById('iosTorchBtn');
+      const micBtn = document.getElementById('iosMicBtn');
+      const lensBar = document.getElementById('iosLensBar');
+      const zoomSlider = document.getElementById('iosZoomSlider');
+      const zoomLabel = document.getElementById('iosZoomVal');
+      const shutterBtn = document.getElementById('iosShutterBtn');
+      const liveBadge = document.getElementById('iosLiveBadge');
+      const flipBtn = document.getElementById('iosFlipBtn');
 
-      async function getStream() {
-        if (stream) stream.getTracks().forEach(t => t.stop());
-        const q = Q_MAP[quality];
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facing, width: q.width, height: q.height, frameRate: q.frameRate },
-          audio: { echoCancellation: true, noiseSuppression: true }
-        });
-        stream.getAudioTracks().forEach(t => t.enabled = micOn);
-        vid.srcObject = stream;
-        vid.style.transform = facing === 'user' ? 'scaleX(-1)' : 'none';
-
-        const vt = stream.getVideoTracks()[0];
-        const caps = vt.getCapabilities ? vt.getCapabilities() : {};
-        torchBtn.style.display = caps.torch ? 'flex' : 'none';
-        torchOn = false; torchBtn.classList.remove('active');
-        return stream;
+      function updateResPill() {
+        resText.textContent = `${RES_SPECS[resKey].tag} · ${fpsVal}`;
       }
 
-      async function connectOrSwap() {
-        try {
-          statusEl.textContent = 'Starting Camera & Mic...';
-          const s = await getStream();
-          const newV = s.getVideoTracks()[0];
-          const newA = s.getAudioTracks()[0];
+      window.toggleResPopover = () => { popover.classList.toggle('open'); };
+      document.getElementById('senderVideo').addEventListener('click', () => popover.classList.remove('open'));
 
+      window.pickSenderRes = (key, btn) => {
+        resKey = key;
+        btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateResPill();
+        startOrSwapCamera();
+      };
+
+      window.pickSenderFps = (fps, btn) => {
+        fpsVal = fps;
+        btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateResPill();
+        startOrSwapCamera();
+      };
+
+      // Scan ALL physical lenses on the phone after permission is granted
+      async function scanPhoneLenses() {
+        try {
+          const all = await navigator.mediaDevices.enumerateDevices();
+          const cams = all.filter(d => d.kind === 'videoinput');
+          detectedLenses = cams;
+
+          lensBar.innerHTML = '';
+          const backCams = cams.filter(c => !/front|user|selfie/i.test(c.label));
+          const listToShow = backCams.length > 0 ? backCams : cams;
+
+          listToShow.forEach((cam, idx) => {
+            const b = document.createElement('button');
+            let lbl = `${idx + 1}x`;
+            const low = (cam.label || '').toLowerCase();
+            if (low.includes('ultra') || low.includes('0.5')) lbl = '0.5x';
+            else if (low.includes('wide') && idx === 0) lbl = '1x';
+            else if (low.includes('tele') || low.includes('2x')) lbl = '2x';
+            else if (low.includes('macro')) lbl = 'Macro';
+            else if (listToShow.length === 1) lbl = '1x';
+            else lbl = `L${idx + 1}`;
+
+            b.className = 'lens-dot' + (selectedDeviceId === cam.deviceId || (!selectedDeviceId && idx === 0) ? ' active' : '');
+            b.textContent = lbl;
+            b.onclick = () => {
+              selectedDeviceId = cam.deviceId;
+              facing = 'environment';
+              lensBar.querySelectorAll('.lens-dot').forEach(x => x.classList.remove('active'));
+              b.classList.add('active');
+              startOrSwapCamera();
+            };
+            lensBar.appendChild(b);
+          });
+        } catch {}
+      }
+
+      async function startOrSwapCamera() {
+        try {
+          if (stream) stream.getTracks().forEach(t => t.stop());
+          const spec = RES_SPECS[resKey];
+          const videoConstraint = {
+            width: { ideal: spec.w },
+            height: { ideal: spec.h },
+            frameRate: { ideal: fpsVal }
+          };
+          if (selectedDeviceId) videoConstraint.deviceId = { exact: selectedDeviceId };
+          else videoConstraint.facingMode = facing;
+
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: videoConstraint,
+            audio: { echoCancellation: true, noiseSuppression: true }
+          });
+
+          stream.getAudioTracks().forEach(t => t.enabled = micOn);
+          vid.srcObject = stream;
+          const isFront = !selectedDeviceId && facing === 'user';
+          vid.style.transform = isFront ? `scaleX(-1) scale(${hwZoomSupported ? 1 : zoomVal})` : `scale(${hwZoomSupported ? 1 : zoomVal})`;
+
+          // Hardware capabilities (Real Optical/Sensor Zoom + Torch)
+          const vt = stream.getVideoTracks()[0];
+          const caps = vt.getCapabilities ? vt.getCapabilities() : {};
+
+          torchBtn.style.display = caps.torch ? 'flex' : 'none';
+          torchOn = false; torchBtn.classList.remove('on');
+
+          if (caps.zoom) {
+            hwZoomSupported = true;
+            zoomSlider.min = caps.zoom.min || 1;
+            zoomSlider.max = Math.min(caps.zoom.max || 5, 8);
+            zoomSlider.step = caps.zoom.step || 0.1;
+            zoomVal = Math.max(caps.zoom.min || 1, Math.min(zoomVal, zoomSlider.max));
+            zoomSlider.value = zoomVal;
+            zoomLabel.textContent = Number(zoomVal).toFixed(1) + 'x';
+            try { await vt.applyConstraints({ advanced: [{ zoom: zoomVal }] }); } catch {}
+          } else {
+            hwZoomSupported = false;
+            zoomSlider.min = 1; zoomSlider.max = 4; zoomSlider.step = 0.1;
+          }
+
+          if (detectedLenses.length === 0) await scanPhoneLenses();
+
+          // Live swap track without dropping stream!
           if (activeCall && activeCall.peerConnection) {
             const senders = activeCall.peerConnection.getSenders();
             const vs = senders.find(x => x.track && x.track.kind === 'video');
             const as = senders.find(x => x.track && x.track.kind === 'audio');
-            if (vs && newV) await vs.replaceTrack(newV);
-            if (as && newA) await as.replaceTrack(newA);
-            statusEl.textContent = `LIVE · ${quality.toUpperCase()} · ${micOn ? 'MIC ON' : 'MUTED'}`;
-          } else {
-            peer = new Peer(undefined, PEER_CFG);
-            peer.on('open', () => {
-              const name = document.getElementById('sCamName').value.trim();
-              activeCall = peer.call(targetId, s, { metadata: { name } });
-              dotEl.className = 'dot live';
-              statusEl.textContent = `LIVE · ${quality.toUpperCase()} · ${micOn ? 'MIC ON' : 'MUTED'}`;
-              connectBtn.innerHTML = '<i class="fa-solid fa-check"></i> Streaming Live';
-              connectBtn.style.background = '#30d158'; connectBtn.style.color = '#fff'; connectBtn.style.borderColor = '#30d158';
-            });
-            peer.on('error', () => { statusEl.textContent = 'Room expired — Rescan QR'; });
+            if (vs && vt) await vs.replaceTrack(vt);
+            const at = stream.getAudioTracks()[0];
+            if (as && at) await as.replaceTrack(at);
           }
         } catch (e) {
-          statusEl.textContent = 'Allow Camera & Mic Access';
+          liveBadge.textContent = 'ALLOW CAM';
         }
       }
 
-      window.setSenderQuality = (q, btn) => {
-        quality = q;
-        document.querySelectorAll('.q-pill').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        if (activeCall) connectOrSwap();
+      window.applyPhoneZoom = async (val) => {
+        zoomVal = parseFloat(val);
+        zoomLabel.textContent = zoomVal.toFixed(1) + 'x';
+        if (!stream) return;
+        const vt = stream.getVideoTracks()[0];
+        if (hwZoomSupported) {
+          try { await vt.applyConstraints({ advanced: [{ zoom: zoomVal }] }); } catch {}
+        } else {
+          const isFront = !selectedDeviceId && facing === 'user';
+          vid.style.transform = isFront ? `scaleX(-1) scale(${zoomVal})` : `scale(${zoomVal})`;
+        }
       };
+
+      // Auto-launch preview on load (or on shutter tap if blocked)
+      startOrSwapCamera();
+
+      shutterBtn.addEventListener('click', async () => {
+        popover.classList.remove('open');
+        if (!stream) await startOrSwapCamera();
+        if (!stream) return;
+
+        if (!isStreaming) {
+          liveBadge.textContent = 'LINKING...';
+          peer = new Peer(undefined, PEER_CFG);
+          peer.on('open', () => {
+            activeCall = peer.call(targetId, stream, { metadata: { name: 'iPhone Cam' } });
+            isStreaming = true;
+            shutterBtn.classList.add('live');
+            liveBadge.classList.add('streaming');
+            liveBadge.textContent = 'LIVE ON PC';
+          });
+          peer.on('error', () => { liveBadge.textContent = 'RESCAN QR'; });
+        } else {
+          if (activeCall) activeCall.close();
+          if (peer) peer.destroy();
+          isStreaming = false;
+          shutterBtn.classList.remove('live');
+          liveBadge.classList.remove('streaming');
+          liveBadge.textContent = 'STOPPED';
+        }
+      });
+
+      flipBtn.addEventListener('click', () => {
+        selectedDeviceId = null;
+        facing = facing === 'user' ? 'environment' : 'user';
+        startOrSwapCamera();
+      });
 
       micBtn.addEventListener('click', () => {
         micOn = !micOn;
-        micBtn.classList.toggle('active', micOn);
-        micBtn.classList.toggle('red', !micOn);
+        micBtn.classList.toggle('on', micOn);
+        micBtn.classList.toggle('muted', !micOn);
         micBtn.innerHTML = micOn ? '<i class="fa-solid fa-microphone"></i>' : '<i class="fa-solid fa-microphone-slash"></i>';
         if (stream) stream.getAudioTracks().forEach(t => t.enabled = micOn);
-        if (activeCall) statusEl.textContent = `LIVE · ${quality.toUpperCase()} · ${micOn ? 'MIC ON' : 'MUTED'}`;
       });
 
-      flipBtn.addEventListener('click', () => { facing = facing === 'user' ? 'environment' : 'user'; connectOrSwap(); });
       torchBtn.addEventListener('click', async () => {
         if (!stream) return;
         torchOn = !torchOn;
-        try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: torchOn }] }); torchBtn.classList.toggle('active', torchOn); } catch {}
+        try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: torchOn }] }); torchBtn.classList.toggle('on', torchOn); } catch {}
       });
-      connectBtn.addEventListener('click', connectOrSwap);
     }
 
-    // ========================================================
-    // 2. MAIN STUDIO ENGINE
-    // ========================================================
+    // ================================================================
+    // 2. MAIN STUDIO ENGINE (ALL VIRAL & MEETING-ESCAPE FEATURES)
+    // ================================================================
     const canvas = document.getElementById('outputCanvas');
     const ctx = canvas.getContext('2d');
     const emptyBgCanvas = document.createElement('canvas');
@@ -868,32 +1066,30 @@
     const personCtx = personCanvas.getContext('2d');
     const freezeCanvas = document.createElement('canvas');
     const freezeCtx = freezeCanvas.getContext('2d');
+    const tinyCanvas = document.createElement('canvas');
+    const tinyCtx = tinyCanvas.getContext('2d');
 
     const ghostVideo = document.getElementById('ghostVideo');
 
-    const cameras = []; // { id, name, video, stream, call, rotation:0, zoom:1, panX:0, panY:0, mirror:false, fit:'cover', isLocal:bool }
+    const cameras = [];
     let activeCamId = null;
     let aspectMode = 'auto';
     let layout = 'single';
     let engineRunning = false;
 
-    // Draggable PiP
-    let pipRect = { x: 0.69, y: 0.67, w: 0.28, dragging: false, dx: 0, dy: 0 };
-
-    // PeerJS Host
+    let pipRect = { x: 0.69, y: 0.65, w: 0.28, dragging: false, dx: 0, dy: 0 };
     let hostPeer = null, roomLink = '', phoneIdx = 0;
 
-    // Invisibility & AI State
-    let invisMode = 'off'; // off, cloak, vanish, holo, bgblur, bgdark, ghost
-    let hasEmptyBg = false;
-    let hasGhostLoop = false;
-    let snapAiOn = false;
-    let segModel = null, handsModel = null;
-    let latestMask = null, aiBusy = false;
-    let dustParticles = [];
-    let snapPinchAt = 0, lastSnapAt = 0;
+    // Core Viral & Escape Effect Mode
+    // normal | cloak | vanish | holo | bgblur | freeze | lag | error | blackout | ghost
+    let activeEffect = 'normal';
+    let overlays = { crack: false, potato: false };
+    let hasEmptyBg = false, hasGhostLoop = false, snapAiOn = false;
+    let segModel = null, handsModel = null, latestMask = null, aiBusy = false;
+    let dustParticles = [], snapPinchAt = 0, lastSnapAt = 0;
+    let lastLagTs = 0, lagDelay = 650;
 
-    // Filters & Color
+    // WhatsApp Filters
     const WHATSAPP_FILTERS = {
       normal:  { label: 'Normal',        css: '' },
       warm:    { label: 'Warm Glow',     css: 'sepia(24%) saturate(135%) brightness(105%)' },
@@ -905,16 +1101,10 @@
       noir:    { label: 'B&W Noir',      css: 'grayscale(100%) contrast(128%) brightness(104%)' }
     };
     let activeFilter = 'normal';
-    let color = { b: 100, c: 100, s: 100 };
-    let isFrozen = false;
 
-    // Audio & Voice Changer Engine
+    // Audio / Voice Changer
     let audioCtx = null, masterDest = null, monitorGain = null;
-    let audioSources = []; // { id, stream }
-    let voiceNodes = [], voiceFx = 'normal', monitorOn = false, badMicTimer = null;
-
-    // Teleprompter, Lower-Third & Recorder
-    let tpOn = false, tpRun = false, tpY = 0, ltOn = false;
+    let audioSources = [], voiceNodes = [], voiceFx = 'normal', monitorOn = false, badMicTimer = null;
     let recorder = null, recChunks = [], isRec = false;
 
     let toastT;
@@ -930,9 +1120,7 @@
       document.getElementById('statusDot').className = 'dot ' + (dotCls || '');
     }
 
-    // ========================================================
-    // SMART AUTO-HARDWARE DETECTION ON LAUNCH
-    // ========================================================
+    // ================= AUTO HARDWARE SCAN ON LAUNCH =================
     async function autoScanHardware() {
       if (joinRoom) return;
       const badge = document.getElementById('hwBadge');
@@ -951,27 +1139,24 @@
       actions.style.display = 'grid';
 
       if (camCount === 0) {
-        // NO CAMERA DETECTED (e.g. Desktop PC) -> Auto-show Mobile / Other Device QR!
-        badge.innerHTML = '<i class="fa-solid fa-mobile-screen" style="color:var(--cyan);"></i> No Built-in Camera Detected';
-        title.textContent = 'Connect Mobile or Other Device';
-        desc.textContent = 'No webcam found on this device. Scan this QR code with your phone to stream HD Video & Microphone wirelessly.';
+        badge.innerHTML = '<i class="fa-solid fa-mobile-screen" style="color:var(--cyan);"></i> No Local Camera Found';
+        title.textContent = 'Connect Mobile / Other Device';
+        desc.textContent = 'No webcam detected on this PC. Scan this QR code with your phone to stream with iPhone-style lenses, zoom & mic!';
         document.getElementById('hwLocalBtn').innerHTML = '<i class="fa-solid fa-rotate"></i> Retry PC Cam';
         document.getElementById('hwQrBtn').innerHTML = '<i class="fa-solid fa-arrow-right"></i> Open Studio';
         document.getElementById('welcomeQrWrap').classList.add('show');
-        initPeerHost(); // Auto-generate QR immediately!
+        initPeerHost();
       } else {
-        badge.innerHTML = `<i class="fa-solid fa-circle-check" style="color:var(--green);"></i> ${camCount} Camera${camCount > 1 ? 's' : ''} Detected`;
+        badge.innerHTML = `<i class="fa-solid fa-circle-check" style="color:var(--green);"></i> ${camCount} Camera${camCount > 1 ? 's' : ''} Ready`;
         title.textContent = 'MagicCam AI Studio';
-        desc.textContent = 'Start your built-in camera or link up to 6 phones wirelessly for Multi-Cam, Live Invisibility & Voice Changer.';
+        desc.textContent = 'Instant Vanish, Fake Lag, Voice Changer, Escape Soundboard & Multi-Phone Wireless Cam.';
         document.getElementById('hwLocalBtn').classList.add('primary');
         document.getElementById('hwQrBtn').classList.remove('primary');
       }
     }
     window.addEventListener('DOMContentLoaded', autoScanHardware);
 
-    // ========================================================
-    // CANVAS SIZING & LAYOUTS
-    // ========================================================
+    // ================= CANVAS RESOLUTION & LAYOUTS =================
     function syncBuffers() {
       let w, h;
       if (aspectMode === 'auto') {
@@ -1002,18 +1187,15 @@
     function setLayout(m) {
       layout = m;
       ['single', 'pip', 'split', 'grid'].forEach(k => document.getElementById('lay-' + k).classList.toggle('active', k === m));
-      document.getElementById('pipSliderWrap').style.display = m === 'pip' ? 'flex' : 'none';
     }
-    function setPipSize(v) { pipRect.w = v / 100; document.getElementById('pipVal').textContent = v + '%'; }
 
-    // Drawer Controller
+    // Drawer Control
     const TITLES = {
-      invis: '<i class="fa-solid fa-ghost"></i> Invisibility & Magic',
+      invis: '<i class="fa-solid fa-ghost"></i> Vanish & AI Magic',
+      escapes: '<i class="fa-solid fa-bolt"></i> Meeting Escapes & Pranks',
+      audio: '<i class="fa-solid fa-microphone-lines"></i> Voice Changer & SFX',
       cams: '<i class="fa-solid fa-qrcode"></i> Multi-Phone QR Hub',
-      filters: '<i class="fa-solid fa-wand-magic-sparkles"></i> Filters & Lighting',
-      audio: '<i class="fa-solid fa-microphone-lines"></i> Voice Changer & Mic',
-      size: '<i class="fa-solid fa-sliders"></i> Size, Layout & Angle',
-      meeting: '<i class="fa-solid fa-scroll"></i> Meeting Pro Tools'
+      filters: '<i class="fa-solid fa-wand-magic-sparkles"></i> Filters, Size & Angle'
     };
     let currentDrawer = null;
     function toggleDrawer(key, btn) {
@@ -1038,20 +1220,181 @@
       if (document.body.classList.contains('clean-view')) closeDrawer();
     }
 
-    // ========================================================
-    // CAMERA & PEERJS HUB (UP TO 6 PHONES WORLDWIDE)
-    // ========================================================
-    function launchLocal() { document.getElementById('welcomeScreen').classList.add('hidden'); addLocalCam(); }
-    function launchQrHub() {
-      document.getElementById('welcomeScreen').classList.add('hidden');
-      startEngine(); toggleDrawer('cams'); openQrHost();
+    // ================= CORE VIRAL & ESCAPE CONTROLS =================
+    function syncEffectButtons() {
+      const e = activeEffect;
+      // Quick-trick bar highlights
+      document.getElementById('qt-vanish').className = 'trick-chip' + (e === 'vanish' ? ' on-purple' : '');
+      document.getElementById('qt-cloak').className = 'trick-chip' + (e === 'cloak' ? ' on-purple' : '');
+      document.getElementById('qt-freeze').className = 'trick-chip' + (e === 'freeze' ? ' on-red' : '');
+      document.getElementById('qt-lag').className = 'trick-chip' + (e === 'lag' ? ' on-red' : '');
+      document.getElementById('qt-error').className = 'trick-chip' + (e === 'error' ? ' on-red' : '');
+      document.getElementById('qt-crack').className = 'trick-chip' + (overlays.crack ? ' on-white' : '');
+
+      // Drawer buttons
+      ['cloak', 'vanish', 'holo', 'bgblur', 'freeze', 'lag', 'error', 'blackout'].forEach(k => {
+        const el = document.getElementById('btn-' + k);
+        if (el) el.classList.toggle('active', e === k);
+      });
+      document.getElementById('ov-crack').classList.toggle('active', overlays.crack);
+      document.getElementById('ov-potato').classList.toggle('active', overlays.potato);
+
+      const statusMap = {
+        normal: ['LIVE', 'live'], cloak: ['BODY CLOAK', 'ai'], vanish: ['INVISIBLE', 'ai'],
+        holo: ['HOLOGRAM', 'ai'], bgblur: ['ROOM BLUR', 'ai'], freeze: ['FROZEN', 'rec'],
+        lag: ['FAKE LAG', 'warn'], error: ['DRIVER ERR', 'rec'], blackout: ['BLACKOUT', 'rec'],
+        ghost: ['AFK LOOP', 'ai']
+      };
+      const [txt, dot] = statusMap[e] || ['LIVE', 'live'];
+      setTopStatus(txt, dot);
     }
+
+    function toggleEffect(mode) {
+      if (activeEffect === mode) { activeEffect = 'normal'; }
+      else {
+        const p = getActiveCam();
+        if (!p) return toast('Connect a camera first');
+        if (mode === 'freeze') drawCam(freezeCtx, p, 0, 0, canvas.width, canvas.height);
+        if (['cloak', 'vanish', 'holo', 'bgblur'].includes(mode)) ensureAI();
+        if (mode !== 'ghost' && !ghostVideo.paused) ghostVideo.pause();
+        activeEffect = mode;
+      }
+      syncEffectButtons();
+    }
+
+    function quickVanishAction() {
+      if (activeEffect === 'vanish') { activeEffect = 'normal'; syncEffectButtons(); return; }
+      if (!hasEmptyBg) {
+        toast('Save Empty Room first (in Ghost tab) — using Body Cloak for now!');
+        toggleEffect('cloak');
+        return;
+      }
+      ensureAI();
+      dustParticles = Array.from({ length: 110 }, () => ({
+        x: canvas.width * (0.28 + Math.random() * 0.44),
+        y: canvas.height * (0.14 + Math.random() * 0.74),
+        vx: 2.5 + Math.random() * 7, vy: -2 - Math.random() * 5,
+        r: 2.5 + Math.random() * 5.5, a: 1
+      }));
+      activeEffect = 'vanish';
+      syncEffectButtons();
+      toast('Vanished!');
+    }
+
+    function toggleOverlay(name) {
+      overlays[name] = !overlays[name];
+      syncEffectButtons();
+      toast(name.toUpperCase() + (overlays[name] ? ' ON' : ' OFF'));
+    }
+
+    function resetEverything() {
+      activeEffect = 'normal';
+      overlays.crack = false; overlays.potato = false;
+      if (!ghostVideo.paused) ghostVideo.pause();
+      syncEffectButtons();
+      toast('Back to Live Normal');
+    }
+
+    function ensureAI() {
+      if (!segModel && window.SelfieSegmentation) {
+        segModel = new SelfieSegmentation({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${f}` });
+        segModel.setOptions({ modelSelection: 1 });
+        segModel.onResults(r => { latestMask = r.segmentationMask; });
+      }
+      if (!handsModel && window.Hands) {
+        handsModel = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
+        handsModel.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
+        handsModel.onResults(onHands);
+      }
+    }
+
+    function onHands(res) {
+      if (!snapAiOn || !res.multiHandLandmarks || res.multiHandLandmarks.length === 0) return;
+      const lm = res.multiHandLandmarks[0];
+      const dist = Math.hypot(lm[4].x - lm[12].x, lm[4].y - lm[12].y);
+      const now = Date.now();
+      if (dist < 0.055) snapPinchAt = now;
+      else if (dist > 0.11 && (now - snapPinchAt < 400) && (now - lastSnapAt > 1500)) {
+        lastSnapAt = now; snapPinchAt = 0;
+        quickVanishAction();
+        toast('SNAP DETECTED!');
+      }
+    }
+
+    function runCountdown(sec, label) {
+      return new Promise(resolve => {
+        const box = document.getElementById('cdOverlay');
+        const num = document.getElementById('cdNum');
+        document.getElementById('cdText').textContent = label;
+        box.classList.add('show');
+        let c = sec; num.textContent = c;
+        const iv = setInterval(() => {
+          c--;
+          if (c <= 0) { clearInterval(iv); box.classList.remove('show'); resolve(); }
+          else num.textContent = c;
+        }, 1000);
+      });
+    }
+
+    async function captureEmptyRoom() {
+      const p = getActiveCam();
+      if (!p) return toast('Connect a camera first');
+      await runCountdown(3, 'Step out of camera view...');
+      drawCam(emptyBgCtx, p, 0, 0, canvas.width, canvas.height);
+      hasEmptyBg = true;
+      toast('Empty room saved! Tap Vanish or Snap fingers.');
+    }
+
+    function toggleSnapAI() {
+      snapAiOn = !snapAiOn;
+      if (snapAiOn) ensureAI();
+      const b = document.getElementById('snapAiBtn');
+      b.classList.toggle('purple', snapAiOn);
+      b.innerHTML = `<i class="fa-solid fa-hand-sparkles"></i> Snap AI: ${snapAiOn ? 'ON' : 'OFF'}`;
+      toast(snapAiOn ? 'Snap thumb + middle finger to vanish!' : 'Snap AI OFF');
+    }
+
+    async function recordGhostLoop() {
+      if (!getActiveCam()) return toast('Connect a camera first');
+      activeEffect = 'normal'; syncEffectButtons();
+      const chunks = [];
+      const mr = new MediaRecorder(canvas.captureStream(25));
+      mr.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      mr.onstop = () => {
+        ghostVideo.src = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || 'video/webm' }));
+        hasGhostLoop = true;
+        document.getElementById('playGhostBtn').disabled = false;
+        toast('5s AFK Ghost Loop Ready!');
+      };
+      mr.start();
+      await runCountdown(5, 'Recording 5s AFK Loop — act natural...');
+      mr.stop();
+    }
+
+    function toggleGhostLoop() {
+      if (!hasGhostLoop) return;
+      const btn = document.getElementById('playGhostBtn');
+      if (activeEffect === 'ghost') {
+        ghostVideo.pause(); activeEffect = 'normal';
+        btn.innerHTML = '<i class="fa-solid fa-repeat"></i> Run Loop';
+        btn.classList.remove('purple');
+      } else {
+        ghostVideo.play(); activeEffect = 'ghost';
+        btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop Loop';
+        btn.classList.add('purple');
+      }
+      syncEffectButtons();
+    }
+
+    // ================= CAMERA & PEERJS HUB =================
+    function launchLocal() { document.getElementById('welcomeScreen').classList.add('hidden'); addLocalCam(); }
+    function launchQrHub() { document.getElementById('welcomeScreen').classList.add('hidden'); startEngine(); toggleDrawer('cams'); openQrHost(); }
 
     function registerCam(cam) {
       cameras.push(cam);
       if (!activeCamId) activeCamId = cam.id;
       document.getElementById('welcomeScreen').classList.add('hidden');
-      setTopStatus('LIVE', 'live');
+      syncEffectButtons();
       refreshCamUI(); syncAngleUI(); startEngine();
     }
 
@@ -1079,7 +1422,7 @@
       b.textContent = n; b.classList.toggle('show', n > 0);
 
       const list = document.getElementById('drawerCamList');
-      if (n === 0) list.innerHTML = `<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:8px 0;">No camera linked yet.</div>`;
+      if (n === 0) list.innerHTML = `<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:8px 0;">No camera connected yet.</div>`;
       else {
         list.innerHTML = '';
         cameras.forEach(c => {
@@ -1110,25 +1453,19 @@
     async function addLocalCam() {
       if (cameras.some(c => c.isLocal)) return toast('Local camera already live');
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false
-        });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
         const v = document.getElementById('localVideo');
         v.srcObject = stream; await v.play();
-        registerCam({ id: 'local', name: 'Local Cam', video: v, stream, call: null, rotation: 0, zoom: 1, panX: 0, panY: 0, mirror: true, fit: 'cover', isLocal: true });
-        toast('Local Camera Started');
+        registerCam({ id: 'local', name: 'Local Cam', video: v, stream, call: null, rotation: 0, zoom: 1, mirror: true, fit: 'cover', isLocal: true });
+        toast('Local Camera Live');
       } catch {
-        toast('No local camera found — Scan QR with your phone');
+        toast('No local camera — Scan QR with your phone');
         toggleDrawer('cams'); openQrHost();
       }
     }
 
-    function openQrHost() {
-      document.getElementById('drawerQrBox').classList.add('show');
-      initPeerHost();
-    }
-
-    function renderAllQrCodes(link) {
+    function openQrHost() { document.getElementById('drawerQrBox').classList.add('show'); initPeerHost(); }
+    function renderQRs(link) {
       ['welcomeQr', 'drawerQr'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -1138,216 +1475,40 @@
     }
 
     function initPeerHost() {
-      if (hostPeer && !hostPeer.destroyed) {
-        if (roomLink) renderAllQrCodes(roomLink);
-        return;
-      }
-      const rid = 'mc6-' + Math.random().toString(36).substring(2, 9);
+      if (hostPeer && !hostPeer.destroyed) { if (roomLink) renderQRs(roomLink); return; }
+      const rid = 'mc7-' + Math.random().toString(36).substring(2, 9);
       hostPeer = new Peer(rid, PEER_CFG);
 
-      hostPeer.on('open', (id) => {
+      hostPeer.on('open', id => {
         roomLink = `${window.location.origin}${window.location.pathname}?join=${id}`;
-        renderAllQrCodes(roomLink);
+        renderQRs(roomLink);
       });
 
-      hostPeer.on('call', (call) => {
+      hostPeer.on('call', call => {
         if (cameras.length >= 6) { call.close(); return; }
         call.answer();
-        call.on('stream', (stream) => {
+        call.on('stream', stream => {
           if (cameras.some(c => c.id === call.peer)) return;
           phoneIdx++;
-          const name = (call.metadata && call.metadata.name) ? call.metadata.name : `Phone ${phoneIdx}`;
+          const name = `Phone ${phoneIdx}`;
           const v = document.createElement('video');
           v.className = 'hidden'; v.autoplay = true; v.playsInline = true; v.muted = true;
-          v.srcObject = stream;
-          document.body.appendChild(v);
-          v.play();
+          v.srcObject = stream; document.body.appendChild(v); v.play();
 
-          registerCam({ id: call.peer, name, video: v, stream, call, rotation: 0, zoom: 1, panX: 0, panY: 0, mirror: false, fit: 'cover', isLocal: false });
-
-          // Route Phone Microphone automatically into Voice Changer & Recorder!
+          registerCam({ id: call.peer, name, video: v, stream, call, rotation: 0, zoom: 1, mirror: false, fit: 'cover', isLocal: false });
           if (stream.getAudioTracks().length > 0) {
             attachAudioStream(call.peer, stream);
             toast(`${name} Video & Mic Connected!`);
-          } else {
-            toast(`${name} Connected!`);
-          }
+          } else toast(`${name} Connected!`);
         });
         call.on('close', () => removeCam(call.peer));
       });
     }
 
-    function copyRoomLink() {
-      if (!roomLink) return;
-      navigator.clipboard.writeText(roomLink);
-      toast('Wireless link copied');
-    }
+    function copyRoomLink() { if (roomLink) { navigator.clipboard.writeText(roomLink); toast('Link copied'); } }
 
-    // ========================================================
-    // AI INVISIBILITY ENGINE (LIVE PERSON SCAN + FINGER SNAP)
-    // ========================================================
-    function ensureAI() {
-      if (!segModel && window.SelfieSegmentation) {
-        segModel = new SelfieSegmentation({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${f}` });
-        segModel.setOptions({ modelSelection: 1 });
-        segModel.onResults(r => { latestMask = r.segmentationMask; });
-      }
-      if (!handsModel && window.Hands) {
-        handsModel = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
-        handsModel.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
-        handsModel.onResults(onHands);
-      }
-    }
-
-    function onHands(res) {
-      if (!snapAiOn || !res.multiHandLandmarks || res.multiHandLandmarks.length === 0) return;
-      const lm = res.multiHandLandmarks[0];
-      const dist = Math.hypot(lm[4].x - lm[12].x, lm[4].y - lm[12].y);
-      const now = Date.now();
-      if (dist < 0.055) snapPinchAt = now;
-      else if (dist > 0.11 && (now - snapPinchAt < 400) && (now - lastSnapAt > 1500)) {
-        lastSnapAt = now; snapPinchAt = 0;
-        if (hasEmptyBg) {
-          setInvisMode(invisMode === 'vanish' ? 'off' : 'vanish');
-          toast('SNAP DETECTED!');
-        } else {
-          setInvisMode(invisMode === 'cloak' ? 'off' : 'cloak');
-          toast('SNAP DETECTED — AI Body Cloak!');
-        }
-      }
-    }
-
-    function setInvisMode(mode) {
-      if (mode !== 'off' && mode !== 'ghost') ensureAI();
-      if (mode !== 'ghost' && !ghostVideo.paused) ghostVideo.pause();
-      invisMode = mode;
-
-      ['off', 'cloak', 'vanish', 'holo', 'bgblur', 'bgdark'].forEach(k => {
-        const el = document.getElementById('inv-' + k);
-        if (el) el.classList.toggle('active', k === mode);
-      });
-      document.getElementById('quickInvisBtn').classList.toggle('active', mode === 'cloak' || mode === 'vanish');
-
-      if (mode === 'vanish') {
-        dustParticles = Array.from({ length: 110 }, () => ({
-          x: canvas.width * (0.28 + Math.random() * 0.44),
-          y: canvas.height * (0.14 + Math.random() * 0.74),
-          vx: 2.5 + Math.random() * 7, vy: -2 - Math.random() * 5,
-          r: 2.5 + Math.random() * 5.5, a: 1
-        }));
-      }
-
-      const labels = { off: ['LIVE', 'live'], cloak: ['AI CLOAK', 'ai'], vanish: ['INVISIBLE', 'ai'], holo: ['HOLOGRAM', 'ai'], bgblur: ['ROOM BLUR', 'ai'], bgdark: ['DARK STUDIO', 'ai'], ghost: ['AFK LOOP', 'ai'] };
-      const [t, d] = labels[mode] || ['LIVE', 'live'];
-      setTopStatus(t, d);
-    }
-
-    function toggleQuickCloak() { setInvisMode(invisMode === 'cloak' ? 'off' : 'cloak'); }
-
-    function triggerTrueVanish() {
-      if (invisMode === 'vanish') { setInvisMode('off'); return; }
-      if (!hasEmptyBg) { toast('Tap "Save Empty Room" first, or use Body Blur!'); return; }
-      setInvisMode('vanish');
-    }
-
-    function runCountdown(sec, label) {
-      return new Promise(resolve => {
-        const box = document.getElementById('cdOverlay');
-        const num = document.getElementById('cdNum');
-        document.getElementById('cdText').textContent = label;
-        box.classList.add('show');
-        let c = sec; num.textContent = c;
-        const iv = setInterval(() => {
-          c--;
-          if (c <= 0) { clearInterval(iv); box.classList.remove('show'); resolve(); }
-          else num.textContent = c;
-        }, 1000);
-      });
-    }
-
-    async function captureEmptyRoom() {
-      const p = getActiveCam();
-      if (!p) return toast('Connect a camera first');
-      await runCountdown(3, 'Step out of camera view...');
-      drawCam(emptyBgCtx, p, 0, 0, canvas.width, canvas.height);
-      hasEmptyBg = true;
-      toast('Empty room saved! Tap True Invisible or Snap fingers.');
-    }
-
-    function toggleSnapAI() {
-      snapAiOn = !snapAiOn;
-      if (snapAiOn) ensureAI();
-      const b = document.getElementById('snapAiBtn');
-      b.classList.toggle('purple', snapAiOn);
-      b.innerHTML = `<i class="fa-solid fa-hand-sparkles"></i> Snap AI: ${snapAiOn ? 'ON' : 'OFF'}`;
-      toast(snapAiOn ? 'Snap thumb + middle finger to vanish!' : 'Snap AI OFF');
-    }
-
-    async function recordGhostLoop() {
-      if (!getActiveCam()) return toast('Connect a camera first');
-      setInvisMode('off');
-      const chunks = [];
-      const stream = canvas.captureStream(25);
-      const mr = new MediaRecorder(stream);
-      mr.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-      mr.onstop = () => {
-        ghostVideo.src = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || 'video/webm' }));
-        hasGhostLoop = true;
-        document.getElementById('playGhostBtn').disabled = false;
-        toast('5s AFK Ghost Loop Ready!');
-      };
-      mr.start();
-      await runCountdown(5, 'Recording 5s AFK Loop — act natural...');
-      mr.stop();
-    }
-
-    function toggleGhostLoop() {
-      if (!hasGhostLoop) return;
-      const btn = document.getElementById('playGhostBtn');
-      if (invisMode === 'ghost') {
-        setInvisMode('off');
-        btn.innerHTML = '<i class="fa-solid fa-play"></i> Run Ghost Loop';
-        btn.classList.remove('purple');
-      } else {
-        ghostVideo.play();
-        setInvisMode('ghost');
-        btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop Ghost Loop';
-        btn.classList.add('purple');
-      }
-    }
-
-    // ========================================================
-    // WHATSAPP FILTERS & COLOR
-    // ========================================================
-    function setFilter(key, btn) {
-      activeFilter = key;
-      document.getElementById('activeFilterName').textContent = WHATSAPP_FILTERS[key].label;
-      document.querySelectorAll('[data-flt]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    }
-    function syncSliders() {
-      color.b = document.getElementById('slB').value;
-      color.c = document.getElementById('slC').value;
-      color.s = document.getElementById('slS').value;
-      document.getElementById('bVal').textContent = color.b + '%';
-      document.getElementById('cVal').textContent = color.c + '%';
-      document.getElementById('sVal').textContent = color.s + '%';
-    }
-    function resetColorSliders() {
-      document.getElementById('slB').value = 100; document.getElementById('slC').value = 100; document.getElementById('slS').value = 100;
-      syncSliders();
-    }
-    function toggleFreeze() {
-      if (!isFrozen) freezeCtx.drawImage(canvas, 0, 0);
-      isFrozen = !isFrozen;
-      document.getElementById('quickFreezeBtn').classList.toggle('red', isFrozen);
-      setTopStatus(isFrozen ? 'FROZEN' : 'LIVE', isFrozen ? 'rec' : 'live');
-    }
-
-    // ========================================================
-    // VOICE CHANGER, PHONE MIC MIXER & SOUNDBOARD
-    // ========================================================
-    function ensureAudioCtx() {
+    // ================= VOICE CHANGER & ESCAPE SOUNDBOARD =================
+    function ensureAudio() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         masterDest = audioCtx.createMediaStreamDestination();
@@ -1359,7 +1520,7 @@
     }
 
     function attachAudioStream(id, stream) {
-      ensureAudioCtx();
+      ensureAudio();
       audioSources = audioSources.filter(a => a.id !== id);
       audioSources.push({ id, stream });
       rebuildVoiceGraph();
@@ -1370,18 +1531,18 @@
         const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
         attachAudioStream('local-mic', s);
         document.getElementById('localMicBtn').classList.add('active');
-        toast('PC Microphone Connected to Mixer');
-      } catch { toast('Mic permission blocked'); }
+        toast('PC Mic Active');
+      } catch { toast('Allow Microphone Permission'); }
     }
 
-    function toggleAudioMonitor() {
-      ensureAudioCtx();
+    function toggleMonitor() {
+      ensureAudio();
       monitorOn = !monitorOn;
       monitorGain.gain.value = monitorOn ? 1.0 : 0.0;
       const b = document.getElementById('monitorBtn');
       b.classList.toggle('active', monitorOn);
       b.innerHTML = `<i class="fa-solid fa-headphones"></i> Monitor: ${monitorOn ? 'ON' : 'OFF'}`;
-      if (monitorOn) toast('Use headphones to prevent echo');
+      if (monitorOn) toast('Use headphones to prevent speaker echo');
     }
 
     function setVoiceFx(fx, btn) {
@@ -1389,7 +1550,7 @@
       document.querySelectorAll('[data-vc]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       rebuildVoiceGraph();
-      toast('Voice Mode: ' + fx.toUpperCase());
+      toast('Voice: ' + fx.toUpperCase());
     }
 
     function rebuildVoiceGraph() {
@@ -1398,60 +1559,55 @@
       if (badMicTimer) { clearInterval(badMicTimer); badMicTimer = null; }
       if (!audioCtx || audioSources.length === 0) return;
 
-      const mixBus = audioCtx.createGain();
-      voiceNodes.push(mixBus);
+      const mix = audioCtx.createGain();
+      const out = audioCtx.createGain();
+      voiceNodes.push(mix, out);
 
       audioSources.forEach(a => {
-        try {
-          const src = audioCtx.createMediaStreamSource(a.stream);
-          src.connect(mixBus);
-          voiceNodes.push(src);
-        } catch {}
+        try { const s = audioCtx.createMediaStreamSource(a.stream); s.connect(mix); voiceNodes.push(s); } catch {}
       });
 
-      const outBus = audioCtx.createGain();
-      voiceNodes.push(outBus);
-
-      if (voiceFx === 'normal') {
-        mixBus.connect(outBus);
-      } else if (voiceFx === 'robot') {
-        const osc = audioCtx.createOscillator();
-        const mod = audioCtx.createGain();
-        osc.type = 'sawtooth'; osc.frequency.value = 58; mod.gain.value = 0.5;
-        osc.connect(mod.gain); mixBus.connect(mod); mod.connect(outBus);
-        osc.start(); voiceNodes.push(osc, mod);
+      if (voiceFx === 'normal') { mix.connect(out); }
+      else if (voiceFx === 'robot') {
+        const osc = audioCtx.createOscillator(), mod = audioCtx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.value = 56; mod.gain.value = 0.5;
+        osc.connect(mod.gain); mix.connect(mod); mod.connect(out); osc.start();
+        voiceNodes.push(osc, mod);
       } else if (voiceFx === 'monster') {
-        const lp = audioCtx.createBiquadFilter();
-        lp.type = 'lowpass'; lp.frequency.value = 360;
-        const ws = audioCtx.createWaveShaper();
-        const curve = new Float32Array(2048);
-        for (let i = 0; i < 2048; i++) { const x = (i * 2) / 2048 - 1; curve[i] = Math.tanh(x * 4); }
-        ws.curve = curve;
-        mixBus.connect(lp); lp.connect(ws); ws.connect(outBus);
+        const lp = audioCtx.createBiquadFilter(), ws = audioCtx.createWaveShaper();
+        lp.type = 'lowpass'; lp.frequency.value = 350;
+        const c = new Float32Array(2048);
+        for (let i = 0; i < 2048; i++) c[i] = Math.tanh(((i * 2) / 2048 - 1) * 4);
+        ws.curve = c;
+        mix.connect(lp); lp.connect(ws); ws.connect(out);
         voiceNodes.push(lp, ws);
       } else if (voiceFx === 'alien') {
-        const hp = audioCtx.createBiquadFilter();
-        hp.type = 'bandpass'; hp.frequency.value = 1400; hp.Q.value = 2.2;
-        const osc = audioCtx.createOscillator();
-        const mod = audioCtx.createGain();
-        osc.frequency.value = 14; mod.gain.value = 0.4;
-        osc.connect(mod.gain); mixBus.connect(hp); hp.connect(mod); mod.connect(outBus);
-        osc.start(); voiceNodes.push(hp, osc, mod);
+        const bp = audioCtx.createBiquadFilter(), osc = audioCtx.createOscillator(), mod = audioCtx.createGain();
+        bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 2.2;
+        osc.frequency.value = 15; mod.gain.value = 0.4;
+        osc.connect(mod.gain); mix.connect(bp); bp.connect(mod); mod.connect(out); osc.start();
+        voiceNodes.push(bp, osc, mod);
+      } else if (voiceFx === 'cartoon') {
+        const hp = audioCtx.createBiquadFilter(), peak = audioCtx.createBiquadFilter();
+        hp.type = 'highpass'; hp.frequency.value = 520;
+        peak.type = 'peaking'; peak.frequency.value = 2200; peak.gain.value = 14;
+        mix.connect(hp); hp.connect(peak); peak.connect(out);
+        voiceNodes.push(hp, peak);
       } else if (voiceFx === 'badmic') {
         const gate = audioCtx.createGain();
-        mixBus.connect(gate); gate.connect(outBus);
-        badMicTimer = setInterval(() => { gate.gain.value = Math.random() > 0.45 ? 1 : 0; }, 125);
+        mix.connect(gate); gate.connect(out);
+        badMicTimer = setInterval(() => { gate.gain.value = Math.random() > 0.48 ? 1 : 0; }, 120);
         voiceNodes.push(gate);
       }
 
-      outBus.connect(masterDest);
-      outBus.connect(monitorGain);
+      out.connect(masterDest);
+      out.connect(monitorGain);
     }
 
     function playSfx(type) {
-      ensureAudioCtx();
+      ensureAudio();
       const now = audioCtx.currentTime;
-      const send = (node) => { node.connect(masterDest); node.connect(audioCtx.destination); };
+      const send = node => { node.connect(masterDest); node.connect(audioCtx.destination); };
 
       if (type === 'knock') {
         [0, 0.22, 0.44].forEach(o => {
@@ -1460,6 +1616,7 @@
           g.gain.setValueAtTime(0.9, now + o); g.gain.exponentialRampToValueAtTime(0.01, now + o + 0.1);
           osc.connect(g); send(g); osc.start(now + o); osc.stop(now + o + 0.11);
         });
+        toast('SFX: Door Knock');
       } else if (type === 'bell') {
         [[659, 0], [523, 0.34]].forEach(([f, o]) => {
           const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -1467,41 +1624,45 @@
           g.gain.setValueAtTime(0.45, now + o); g.gain.exponentialRampToValueAtTime(0.001, now + o + 0.8);
           osc.connect(g); send(g); osc.start(now + o); osc.stop(now + o + 0.85);
         });
+        toast('SFX: Doorbell');
+      } else if (type === 'dog') {
+        [0, 0.28].forEach(o => {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(320, now + o); osc.frequency.exponentialRampToValueAtTime(120, now + o + 0.14);
+          g.gain.setValueAtTime(0.35, now + o); g.gain.exponentialRampToValueAtTime(0.01, now + o + 0.16);
+          osc.connect(g); send(g); osc.start(now + o); osc.stop(now + o + 0.17);
+        });
+        toast('SFX: Dog Bark');
       } else {
         const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.35, audioCtx.sampleRate);
         const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
         src.buffer = buf; g.gain.value = 0.22; src.connect(g); send(g); src.start();
+        toast('SFX: Mic Glitch');
       }
     }
 
-    // ========================================================
-    // ANGLE, DRAGGABLE PIP, TELEPROMPTER & RECORDING
-    // ========================================================
+    // ================= FILTERS, ANGLE, PIP DRAG & RECORD =================
+    function setFilter(key, btn) {
+      activeFilter = key;
+      document.getElementById('activeFilterName').textContent = WHATSAPP_FILTERS[key].label;
+      document.querySelectorAll('[data-flt]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
     function getActiveCam() { return cameras.find(c => c.id === activeCamId) || cameras[0] || null; }
     function syncAngleUI() {
-      const c = getActiveCam();
-      if (!c) return;
-      document.getElementById('angleCamName').textContent = c.name;
+      const c = getActiveCam(); if (!c) return;
       document.getElementById('rotVal').textContent = c.rotation + '°';
       document.getElementById('mirrorBtn').classList.toggle('active', c.mirror);
       document.getElementById('fitBtn').innerHTML = c.fit === 'cover' ? '<i class="fa-solid fa-maximize"></i> Fill' : '<i class="fa-solid fa-minimize"></i> Fit';
       document.getElementById('slZoom').value = c.zoom;
       document.getElementById('zoomVal').textContent = c.zoom.toFixed(1) + 'x';
-      document.getElementById('slPanX').value = c.panX;
-      document.getElementById('slPanY').value = c.panY;
-      document.getElementById('panVal').textContent = `${c.panX}, ${c.panY}`;
     }
     function rotateCam() { const c = getActiveCam(); if (!c) return; c.rotation = (c.rotation + 90) % 360; syncAngleUI(); refreshCamUI(); }
     function mirrorCam() { const c = getActiveCam(); if (!c) return; c.mirror = !c.mirror; syncAngleUI(); }
     function toggleFit() { const c = getActiveCam(); if (!c) return; c.fit = c.fit === 'cover' ? 'contain' : 'cover'; syncAngleUI(); }
-    function setCamZoom(v) { const c = getActiveCam(); if (!c) return; c.zoom = parseFloat(v); document.getElementById('zoomVal').textContent = c.zoom.toFixed(2) + 'x'; }
-    function setCamPan() {
-      const c = getActiveCam(); if (!c) return;
-      c.panX = parseInt(document.getElementById('slPanX').value, 10);
-      c.panY = parseInt(document.getElementById('slPanY').value, 10);
-      document.getElementById('panVal').textContent = `${c.panX}, ${c.panY}`;
-    }
+    function setCamZoom(v) { const c = getActiveCam(); if (!c) return; c.zoom = parseFloat(v); document.getElementById('zoomVal').textContent = c.zoom.toFixed(1) + 'x'; }
 
     canvas.addEventListener('pointerdown', e => {
       if (layout !== 'pip' || cameras.length < 2) return;
@@ -1517,68 +1678,39 @@
       const r = canvas.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
       pipRect.x = Math.max(0.02, Math.min(0.98 - pipRect.w, x - pipRect.dx));
-      pipRect.y = Math.max(0.02, Math.min(0.92 - pipRect.w * 0.65, y - pipRect.dy));
+      pipRect.y = Math.max(0.02, Math.min(0.9 - pipRect.w * 0.65, y - pipRect.dy));
     });
     canvas.addEventListener('pointerup', () => { pipRect.dragging = false; });
-
-    function toggleTp() {
-      tpOn = !tpOn;
-      document.getElementById('tpBox').classList.toggle('show', tpOn);
-      document.getElementById('tpToggleBtn').textContent = tpOn ? 'ON' : 'OFF';
-      document.getElementById('tpToggleBtn').classList.toggle('active', tpOn);
-      document.getElementById('tpText').textContent = document.getElementById('tpInput').value;
-    }
-    document.getElementById('tpInput').addEventListener('input', e => { document.getElementById('tpText').textContent = e.target.value; });
-    function toggleTpScroll() {
-      if (!tpOn) toggleTp();
-      tpRun = !tpRun;
-      document.getElementById('tpRunBtn').innerHTML = tpRun ? '<i class="fa-solid fa-pause"></i> Pause' : '<i class="fa-solid fa-play"></i> Scroll';
-    }
-    function resetTp() { tpY = 0; document.getElementById('tpText').style.transform = 'translateY(0)'; }
-
-    function toggleLt() {
-      ltOn = !ltOn;
-      document.getElementById('ltToggleBtn').textContent = ltOn ? 'ON' : 'OFF';
-      document.getElementById('ltToggleBtn').classList.toggle('active', ltOn);
-    }
 
     function toggleRecording() {
       if (cameras.length === 0) return toast('Connect a camera first');
       const btn = document.getElementById('dockRecBtn');
       if (!isRec) {
         recChunks = [];
-        const vStream = canvas.captureStream(30);
-        const tracks = [...vStream.getVideoTracks()];
+        const tracks = [...canvas.captureStream(30).getVideoTracks()];
         if (masterDest && audioSources.length > 0) tracks.push(...masterDest.stream.getAudioTracks());
-        const combined = new MediaStream(tracks);
-
         const opts = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-          ? { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 14000000 }
-          : { videoBitsPerSecond: 10000000 };
-        recorder = new MediaRecorder(combined, opts);
+          ? { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 14000000 } : { videoBitsPerSecond: 10000000 };
+        recorder = new MediaRecorder(new MediaStream(tracks), opts);
         recorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
         recorder.onstop = () => {
           const a = document.createElement('a');
           a.href = URL.createObjectURL(new Blob(recChunks, { type: 'video/webm' }));
-          a.download = `MagicCam_V6_${canvas.width}x${canvas.height}_${Date.now()}.webm`;
-          a.click();
-          toast('Video saved to Downloads');
+          a.download = `MagicCam_V7_${canvas.width}x${canvas.height}_${Date.now()}.webm`;
+          a.click(); toast('Video saved to Downloads');
         };
         recorder.start();
         isRec = true;
         btn.classList.add('recording'); btn.innerHTML = '<i class="fa-solid fa-stop"></i>';
         setTopStatus('REC', 'rec');
       } else {
-        recorder.stop();
-        isRec = false;
+        recorder.stop(); isRec = false;
         btn.classList.remove('recording'); btn.innerHTML = '<i class="fa-solid fa-circle"></i>';
-        setTopStatus('LIVE', 'live');
+        syncEffectButtons();
       }
     }
 
-    // ========================================================
-    // ZERO-DISTORTION RENDER PIPELINE
-    // ========================================================
+    // ================= RENDER PIPELINE =================
     function drawCam(tCtx, cam, dx, dy, dw, dh, srcOverride = null) {
       const v = srcOverride || cam.video;
       const vw = v.videoWidth || v.width, vh = v.videoHeight || v.height;
@@ -1588,15 +1720,27 @@
       const effW = rot90 ? vh : vw, effH = rot90 ? vw : vh;
       const base = cam.fit === 'contain' ? Math.min(dw / effW, dh / effH) : Math.max(dw / effW, dh / effH);
       const scale = base * cam.zoom;
-      const drawW = vw * scale, drawH = vh * scale;
-
       tCtx.save();
       tCtx.beginPath(); tCtx.rect(dx, dy, dw, dh); tCtx.clip();
-      tCtx.translate(dx + dw / 2 + (cam.panX / 100) * dw, dy + dh / 2 + (cam.panY / 100) * dh);
+      tCtx.translate(dx + dw / 2, dy + dh / 2);
       if (cam.mirror) tCtx.scale(-1, 1);
       tCtx.rotate(rad);
-      tCtx.drawImage(v, -drawW / 2, -drawH / 2, drawW, drawH);
+      tCtx.drawImage(v, -(vw * scale) / 2, -(vh * scale) / 2, vw * scale, vh * scale);
       tCtx.restore();
+    }
+
+    function drawCrackOverlay(c, w, h) {
+      const cx = w * 0.62, cy = h * 0.42;
+      c.save();
+      c.strokeStyle = 'rgba(255,255,255,0.88)';
+      c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 4;
+      [[0,0,-450,-320],[0,0,380,-290],[0,0,520,90],[0,0,300,480],[0,0,-220,500],[0,0,-560,110],[0,0,-140,-460],[0,0,460,-100]].forEach(([x1,y1,x2,y2]) => {
+        c.lineWidth = 2.4; c.beginPath(); c.moveTo(cx+x1, cy+y1);
+        c.lineTo(cx+x2*0.45+18, cy+y2*0.45-14); c.lineTo(cx+x2, cy+y2); c.stroke();
+      });
+      [40, 95, 175].forEach(r => { c.lineWidth = 1.4; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke(); });
+      c.fillStyle = 'rgba(255,255,255,0.92)'; c.beginPath(); c.arc(cx, cy, 9, 0, Math.PI * 2); c.fill();
+      c.restore();
     }
 
     function startEngine() {
@@ -1608,7 +1752,7 @@
 
     async function aiLoop() {
       const p = getActiveCam();
-      const needSeg = ['cloak', 'vanish', 'holo', 'bgblur', 'bgdark'].includes(invisMode);
+      const needSeg = ['cloak', 'vanish', 'holo', 'bgblur'].includes(activeEffect);
       if (p && p.video.readyState >= 2 && !aiBusy && (needSeg || snapAiOn)) {
         aiBusy = true;
         try {
@@ -1622,19 +1766,30 @@
 
     function renderLoop(ts) {
       const w = canvas.width, h = canvas.height;
-      if (tpOn && tpRun) {
-        tpY += parseFloat(document.getElementById('slTpSpd').value) * 0.4;
-        document.getElementById('tpText').style.transform = `translateY(-${tpY}px)`;
+      ctx.fillStyle = '#030407'; ctx.fillRect(0, 0, w, h);
+
+      if (activeEffect === 'blackout') {
+        requestAnimationFrame(renderLoop); return;
       }
-      if (isFrozen) { ctx.drawImage(freezeCanvas, 0, 0, w, h); requestAnimationFrame(renderLoop); return; }
-
-      ctx.fillStyle = '#030407';
-      ctx.fillRect(0, 0, w, h);
-
-      if (invisMode === 'ghost' && hasGhostLoop) {
+      if (activeEffect === 'error') {
+        ctx.fillStyle = '#0c0d12'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#ff3b30';
+        ctx.font = `700 ${Math.floor(Math.min(w, h) * 0.04)}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText('CAMERA DRIVER ERROR (0xA00F4244)', w / 2, h / 2 - 16);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `500 ${Math.floor(Math.min(w, h) * 0.024)}px "Plus Jakarta Sans", sans-serif`;
+        ctx.fillText('Video device disconnected. Attempting hardware reset...', w / 2, h / 2 + 28);
+        requestAnimationFrame(renderLoop); return;
+      }
+      if (activeEffect === 'freeze') {
+        ctx.drawImage(freezeCanvas, 0, 0, w, h);
+        if (overlays.crack) drawCrackOverlay(ctx, w, h);
+        requestAnimationFrame(renderLoop); return;
+      }
+      if (activeEffect === 'ghost' && hasGhostLoop) {
         ctx.drawImage(ghostVideo, 0, 0, w, h);
-        requestAnimationFrame(renderLoop);
-        return;
+        requestAnimationFrame(renderLoop); return;
       }
 
       const primary = getActiveCam();
@@ -1642,35 +1797,44 @@
         ctx.fillStyle = 'rgba(255,255,255,0.45)';
         ctx.font = `500 ${Math.floor(Math.min(w, h) * 0.025)}px "Plus Jakarta Sans", sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText('Tap QR icon below to connect your phone (Video + Mic)', w / 2, h / 2);
-        requestAnimationFrame(renderLoop);
-        return;
+        ctx.fillText('Tap QR icon below to link your phone camera', w / 2, h / 2);
+        requestAnimationFrame(renderLoop); return;
       }
 
-      const filterCss = `${WHATSAPP_FILTERS[activeFilter].css} brightness(${color.b}%) contrast(${color.c}%) saturate(${color.s}%)`.trim();
       ctx.save();
-      ctx.filter = filterCss;
-
+      ctx.filter = WHATSAPP_FILTERS[activeFilter].css || 'none';
       const others = cameras.filter(c => c.id !== primary.id);
 
-      if (layout === 'single' && latestMask && ['cloak', 'vanish', 'holo', 'bgblur', 'bgdark'].includes(invisMode)) {
-        if (invisMode === 'cloak') {
-          // LIVE BODY BLUR CLOAK: Room stays crystal sharp, ONLY scanned person blurs into frosted glass!
+      if (activeEffect === 'lag') {
+        if (ts - lastLagTs > lagDelay) {
+          drawCam(freezeCtx, primary, 0, 0, w, h);
+          lastLagTs = ts; lagDelay = 450 + Math.random() * 950;
+        }
+        ctx.drawImage(freezeCanvas, 0, 0, w, h);
+        ctx.restore();
+        // Realistic Reconnecting Pill
+        ctx.save();
+        const bw = Math.min(w * 0.45, 290), bh = 50;
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.beginPath(); ctx.roundRect(w/2 - bw/2, h/2 - bh/2, bw, bh, 14); ctx.fill();
+        ctx.fillStyle = '#ffd60a';
+        ctx.font = `600 20px "Plus Jakarta Sans", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('Reconnecting' + '.'.repeat(Math.floor(ts / 380) % 4), w / 2, h / 2);
+        ctx.restore();
+      }
+      else if (layout === 'single' && latestMask && ['cloak', 'vanish', 'holo', 'bgblur'].includes(activeEffect)) {
+        if (activeEffect === 'cloak') {
           drawCam(ctx, primary, 0, 0, w, h);
-          blurBufCtx.save();
-          blurBufCtx.filter = 'blur(30px) brightness(115%)';
-          drawCam(blurBufCtx, primary, 0, 0, w, h);
-          blurBufCtx.restore();
-
+          blurBufCtx.save(); blurBufCtx.filter = 'blur(30px) brightness(112%)';
+          drawCam(blurBufCtx, primary, 0, 0, w, h); blurBufCtx.restore();
           personCtx.clearRect(0, 0, w, h);
           drawCam(personCtx, primary, 0, 0, w, h, latestMask);
           personCtx.globalCompositeOperation = 'source-in';
           personCtx.drawImage(blurBufCanvas, 0, 0, w, h);
           personCtx.globalCompositeOperation = 'source-over';
           ctx.drawImage(personCanvas, 0, 0, w, h);
-        }
-        else if (invisMode === 'vanish' && hasEmptyBg) {
-          // TRUE INVISIBLE: Room stays LIVE, ONLY scanned body pixels get replaced by empty room!
+        } else if (activeEffect === 'vanish' && hasEmptyBg) {
           drawCam(ctx, primary, 0, 0, w, h);
           personCtx.clearRect(0, 0, w, h);
           drawCam(personCtx, primary, 0, 0, w, h, latestMask);
@@ -1678,18 +1842,15 @@
           personCtx.drawImage(emptyBgCanvas, 0, 0, w, h);
           personCtx.globalCompositeOperation = 'source-over';
           ctx.drawImage(personCanvas, 0, 0, w, h);
-
-          // Dissolve dust sparks
           ctx.save(); ctx.filter = 'none';
           dustParticles.forEach(p => {
             if (p.a <= 0.02) return;
             p.x += p.vx; p.y += p.vy; p.a -= 0.024;
-            ctx.fillStyle = `rgba(191, 90, 242, ${p.a})`;
+            ctx.fillStyle = `rgba(191,90,242,${p.a})`;
             ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
           });
           ctx.restore();
-        }
-        else if (invisMode === 'holo') {
+        } else if (activeEffect === 'holo') {
           ctx.fillStyle = '#040812'; ctx.fillRect(0, 0, w, h);
           personCtx.clearRect(0, 0, w, h);
           drawCam(personCtx, primary, 0, 0, w, h, latestMask);
@@ -1698,19 +1859,10 @@
           personCtx.globalCompositeOperation = 'source-over';
           ctx.save(); ctx.filter = 'hue-rotate(175deg) saturate(2.3) brightness(1.15)'; ctx.globalAlpha = 0.85;
           ctx.drawImage(personCanvas, 0, 0, w, h); ctx.restore();
-          ctx.fillStyle = 'rgba(100, 210, 255, 0.14)';
+          ctx.fillStyle = 'rgba(100,210,255,0.14)';
           for (let y = (ts * 0.05) % 10; y < h; y += 10) ctx.fillRect(0, y, w, 2);
-        }
-        else {
-          // Room Blur or Studio Dark
-          if (invisMode === 'bgblur') {
-            ctx.save(); ctx.filter = `blur(22px) ${filterCss}`;
-            drawCam(ctx, primary, 0, 0, w, h); ctx.restore();
-          } else {
-            const g = ctx.createRadialGradient(w/2, h/2, 60, w/2, h/2, Math.max(w, h) * 0.7);
-            g.addColorStop(0, '#1c2030'); g.addColorStop(1, '#040508');
-            ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-          }
+        } else {
+          ctx.save(); ctx.filter = 'blur(22px)'; drawCam(ctx, primary, 0, 0, w, h); ctx.restore();
           personCtx.clearRect(0, 0, w, h);
           drawCam(personCtx, primary, 0, 0, w, h, latestMask);
           personCtx.globalCompositeOperation = 'source-in';
@@ -1718,26 +1870,20 @@
           personCtx.globalCompositeOperation = 'source-over';
           ctx.drawImage(personCanvas, 0, 0, w, h);
         }
+        ctx.restore();
       }
       else if (layout === 'split' && others.length > 0) {
-        if (w >= h) {
-          drawCam(ctx, primary, 0, 0, w / 2, h); drawCam(ctx, others[0], w / 2, 0, w / 2, h);
-          ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(w / 2 - 1, 0, 2, h);
-        } else {
-          drawCam(ctx, primary, 0, 0, w, h / 2); drawCam(ctx, others[0], 0, h / 2, w, h / 2);
-          ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(0, h / 2 - 1, w, 2);
-        }
+        if (w >= h) { drawCam(ctx, primary, 0, 0, w/2, h); drawCam(ctx, others[0], w/2, 0, w/2, h); }
+        else { drawCam(ctx, primary, 0, 0, w, h/2); drawCam(ctx, others[0], 0, h/2, w, h/2); }
+        ctx.restore();
       }
       else if (layout === 'grid' && cameras.length >= 2) {
         const list = [primary, ...others].slice(0, 6);
         const cols = list.length <= 2 ? (w >= h ? 2 : 1) : (list.length <= 4 ? 2 : (w >= h ? 3 : 2));
         const rows = Math.ceil(list.length / cols);
         const cw = w / cols, ch = h / rows;
-        list.forEach((c, i) => {
-          const col = i % cols, row = Math.floor(i / cols);
-          drawCam(ctx, c, col * cw, row * ch, cw, ch);
-          ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2; ctx.strokeRect(col * cw, row * ch, cw, ch);
-        });
+        list.forEach((c, i) => drawCam(ctx, c, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch));
+        ctx.restore();
       }
       else {
         drawCam(ctx, primary, 0, 0, w, h);
@@ -1746,32 +1892,24 @@
           const px = w * pipRect.x, py = h * pipRect.y;
           ctx.save(); ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 18); ctx.clip();
           drawCam(ctx, others[0], px, py, pw, ph); ctx.restore();
-          ctx.strokeStyle = pipRect.dragging ? '#fff' : 'rgba(255,255,255,0.35)';
-          ctx.lineWidth = pipRect.dragging ? 4 : 2;
+          ctx.strokeStyle = pipRect.dragging ? '#fff' : 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 18); ctx.stroke();
         }
-      }
-      ctx.restore();
-
-      // Broadcast Lower-Third
-      if (ltOn) {
-        const name = document.getElementById('ltName').value || 'Speaker';
-        const role = document.getElementById('ltRole').value || '';
-        const pad = Math.floor(Math.min(w, h) * 0.04);
-        const bh = Math.floor(Math.min(w, h) * 0.11);
-        const bw = Math.min(w * 0.65, Math.max(300, name.length * 18 + 90));
-        const bx = pad, by = h - bh - pad * 2.2;
-        ctx.save();
-        ctx.fillStyle = 'rgba(12, 14, 22, 0.72)';
-        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 14); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.fillRect(bx, by + 12, 4, bh - 24);
-        ctx.font = `700 ${Math.floor(bh * 0.34)}px "Plus Jakarta Sans", sans-serif`;
-        ctx.textAlign = 'left'; ctx.fillText(name, bx + 20, by + bh * 0.46);
-        ctx.fillStyle = 'rgba(255,255,255,0.68)';
-        ctx.font = `500 ${Math.floor(bh * 0.22)}px "JetBrains Mono", monospace`;
-        ctx.fillText(role, bx + 20, by + bh * 0.78);
         ctx.restore();
       }
+
+      // 144p Potato Cam Overlay
+      if (overlays.potato) {
+        const pw = Math.max(36, Math.floor(w * 0.045)), ph = Math.max(24, Math.floor(h * 0.045));
+        tinyCanvas.width = pw; tinyCanvas.height = ph;
+        tinyCtx.drawImage(canvas, 0, 0, pw, ph);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(tinyCanvas, 0, 0, pw, ph, 0, 0, w, h);
+        ctx.imageSmoothingEnabled = true;
+      }
+
+      // Cracked Glass Prank
+      if (overlays.crack) drawCrackOverlay(ctx, w, h);
 
       requestAnimationFrame(renderLoop);
     }
