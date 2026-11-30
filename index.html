@@ -3,1062 +3,1265 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MagicCam AI Studio — Pro V3</title>
+  <title>MagicCam Studio — Pro Broadcast Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Google MediaPipe AI (100% Local Browser Processing) -->
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <!-- Local AI Segmentation & WebRTC P2P -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
-  <!-- WebRTC PeerJS & QR Code -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
     :root {
-      --bg: #05070c;
-      --panel: rgba(15, 20, 32, 0.82);
-      --border: rgba(255, 255, 255, 0.1);
-      --accent: #3b82f6;
-      --cyan: #06b6d4;
-      --purple: #a855f7;
-      --danger: #ef4444;
-      --success: #10b981;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #09090b;
+      --surface: #111114;
+      --elevated: #18181c;
+      --hover: #222228;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #fafafa;
+      --muted: #8e8e98;
+      --accent: #ffffff;
+      --accent-ink: #09090b;
+      --live: #10b981;
+      --rec: #ef4444;
+      --warn: #f59e0b;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
-      background: radial-gradient(circle at top left, #111827 0%, var(--bg) 70%);
+      background: var(--bg);
       color: var(--text);
+      font-family: var(--font-sans);
       min-height: 100dvh;
       overflow-x: hidden;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Top Bar */
-    .top-bar {
-      position: sticky; top: 0; z-index: 30;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 16px;
-      background: rgba(5, 7, 12, 0.85);
-      backdrop-filter: blur(18px);
+    /* ================= TOP HEADER ================= */
+    .topbar {
+      height: 52px;
+      padding: 0 16px;
+      background: rgba(9, 9, 11, 0.9);
+      backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 40;
     }
 
     .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-icon {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--cyan), var(--purple));
-      display: flex; align-items: center; justify-content: center; font-size: 15px;
-    }
-    .brand h1 { font-size: 14px; font-weight: 700; }
-    .brand span { font-size: 10.5px; color: var(--cyan); font-weight: 600; display: block; }
-
-    .top-actions { display: flex; align-items: center; gap: 8px; }
-    .pill {
-      display: flex; align-items: center; gap: 6px; padding: 5px 10px;
-      border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid var(--border);
-      font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px;
-    }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-    .dot.live { background: var(--success); box-shadow: 0 0 8px var(--success); }
-    .dot.ai { background: var(--purple); box-shadow: 0 0 8px var(--purple); }
-    .dot.rec { background: var(--danger); box-shadow: 0 0 10px var(--danger); animation: pulse 1s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-
-    .icon-btn {
-      width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--panel); color: var(--text); cursor: pointer;
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: var(--text); color: var(--bg);
       display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
     }
-    .icon-btn.on { background: var(--accent); border-color: var(--accent); }
+    .brand-name { font-weight: 700; font-size: 14px; letter-spacing: -0.3px; }
+    .brand-tag {
+      font-family: var(--font-mono); font-size: 10px; color: var(--muted);
+      background: var(--elevated); border: 1px solid var(--border);
+      padding: 2px 6px; border-radius: 5px;
+    }
 
-    /* Responsive Studio Layout (Side-by-Side on PC/Landscape, Stacked on Mobile Portrait) */
-    .studio-layout {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 14px;
+    .telemetry {
+      display: flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 99px;
+      background: var(--elevated); border: 1px solid var(--border);
+      color: var(--text); font-weight: 600; font-size: 10.5px;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+    .dot.live { background: var(--live); box-shadow: 0 0 8px var(--live); }
+    .dot.rec { background: var(--rec); box-shadow: 0 0 8px var(--rec); animation: blink 1s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    /* ================= WORKSPACE GRID ================= */
+    .workspace {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 16px;
-      padding-bottom: 92px;
+      min-height: calc(100dvh - 52px);
     }
 
-    @media (min-width: 900px) {
-      .studio-layout {
-        grid-template-columns: 1.55fr 1fr;
-        align-items: start;
-        padding-bottom: 24px;
+    @media (min-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr 370px;
+        height: calc(100dvh - 52px);
+        overflow: hidden;
       }
     }
 
-    /* Camera Stage */
-    .stage {
+    /* ================= LEFT: STAGE AREA ================= */
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      background: #050507;
       position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #000;
-      border-radius: 20px;
       overflow: hidden;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface);
       border: 1px solid var(--border);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: 0.15s; font-family: var(--font-mono);
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active { background: var(--elevated); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+
+    .stage-canvas-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      position: relative;
+      min-height: 300px;
+      overflow: hidden;
+    }
+
+    .canvas-frame {
+      position: relative;
+      max-width: 100%;
+      max-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #000;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
     }
 
     canvas#outputCanvas {
-      width: 100%;
-      height: 100%;
       display: block;
+      max-width: 100%;
+      max-height: calc(100dvh - 210px);
+      width: auto;
+      height: auto;
       object-fit: contain;
-      background: #000;
     }
 
-    video.hidden { position: fixed; top: -9999px; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-
-    /* Overlays */
-    .overlay {
-      position: absolute; inset: 0; background: rgba(5, 7, 12, 0.9);
-      backdrop-filter: blur(12px); display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center; padding: 20px; z-index: 15;
+    /* Secret Teleprompter Overlay (Invisible to Recording/Output!) */
+    .teleprompter-overlay {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(86%, 540px);
+      height: 130px;
+      background: rgba(9, 9, 11, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 14px 18px;
+      overflow: hidden;
+      pointer-events: none;
+      display: none;
+      z-index: 20;
     }
-    .overlay.hidden { display: none; }
-    .overlay i.hero { font-size: 34px; color: var(--cyan); margin-bottom: 10px; }
-    .overlay h2 { font-size: 17px; margin-bottom: 6px; }
-    .overlay p { font-size: 12.5px; color: var(--muted); max-width: 340px; margin-bottom: 18px; line-height: 1.5; }
-
-    .start-btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-
-    .primary-btn {
-      padding: 11px 18px; border-radius: 12px; border: none;
-      background: linear-gradient(135deg, var(--accent), var(--purple));
-      color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 8px;
+    .teleprompter-overlay.show { display: block; }
+    .teleprompter-tag {
+      position: absolute; top: 6px; right: 10px;
+      font-family: var(--font-mono); font-size: 9px; color: var(--live);
+      background: rgba(16, 185, 129, 0.12); padding: 2px 6px; border-radius: 4px;
     }
-    .secondary-btn {
-      padding: 11px 18px; border-radius: 12px; border: 1px solid var(--cyan);
-      background: rgba(6, 182, 212, 0.14); color: var(--cyan);
-      font-size: 13px; font-weight: 600; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 8px;
+    .teleprompter-text {
+      font-size: 18px;
+      line-height: 1.55;
+      font-weight: 500;
+      color: #fff;
+      white-space: pre-wrap;
+      transform: translateY(0px);
     }
 
-    .countdown {
-      position: absolute; inset: 0; background: rgba(0,0,0,0.65);
-      display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 14;
+    /* Quick Start Overlay */
+    .start-overlay {
+      position: absolute; inset: 0; z-index: 25;
+      background: rgba(9, 9, 11, 0.92);
+      backdrop-filter: blur(12px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px;
     }
-    .countdown.show { display: flex; }
-    .countdown h1 { font-size: 64px; font-weight: 700; }
-    .countdown span { font-size: 13px; background: rgba(0,0,0,0.8); padding: 6px 14px; border-radius: 99px; margin-top: 6px; }
+    .start-overlay.hidden { display: none; }
+    .start-overlay h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 6px; }
+    .start-overlay p { font-size: 12.5px; color: var(--muted); max-width: 360px; line-height: 1.5; margin-bottom: 20px; }
+
+    /* Bottom Angle Bar under Canvas */
+    .angle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .angle-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .mini-btn {
+      height: 30px; padding: 0 10px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 11.5px; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    .mini-btn:hover { background: var(--hover); border-color: var(--border-strong); }
+    .mini-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .mini-btn.danger.active { background: var(--rec); color: #fff; border-color: var(--rec); }
+
+    /* ================= RIGHT: INSPECTOR PANEL ================= */
+    .inspector {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .inspector-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      padding: 6px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 4px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      transition: 0.15s;
+    }
+    .tab-btn i { font-size: 13px; }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { background: var(--elevated); color: var(--text); }
+
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pane { display: none; flex-direction: column; gap: 14px; }
+    .pane.active { display: flex; }
+
+    .card {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+    }
+
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 12px; font-weight: 700; letter-spacing: 0.2px; display: flex; align-items: center; gap: 7px; }
+    .card-sub { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-bottom: 10px; }
+
+    .btn {
+      width: 100%; height: 36px; padding: 0 14px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: 0.15s;
+    }
+    .btn:hover { background: var(--hover); }
+    .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .btn.primary:hover { opacity: 0.92; }
+    .btn.danger { background: var(--rec); color: #fff; border-color: var(--rec); }
+    .btn:disabled { opacity: 0.35; pointer-events: none; }
+
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+
+    /* Camera List Items */
+    .cam-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+    .cam-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 10px; border-radius: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      cursor: pointer; transition: 0.15s;
+    }
+    .cam-item:hover { border-color: var(--border-strong); }
+    .cam-item.active { border-color: var(--text); background: rgba(255,255,255,0.05); }
+    .cam-meta { display: flex; align-items: center; gap: 8px; }
+    .cam-meta strong { font-size: 12px; display: block; }
+    .cam-meta span { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+
+    /* QR Box */
+    .qr-wrap {
+      display: none; flex-direction: column; align-items: center; gap: 10px;
+      margin-top: 12px; padding: 14px; border-radius: 10px;
+      background: var(--surface); border: 1px dashed var(--border-strong);
+    }
+    .qr-wrap.show { display: flex; }
+    #qrcode { background: #fff; padding: 10px; border-radius: 10px; }
+    .qr-hint { font-size: 11px; color: var(--muted); text-align: center; }
+
+    /* Sliders & Inputs */
+    .slider-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .slider-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .slider-label span:last-child { font-family: var(--font-mono); color: var(--text); }
+    input[type="range"] { width: 100%; accent-color: var(--text); cursor: pointer; }
+
+    .field {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--text); font-family: var(--font-sans); font-size: 12px;
+      margin-bottom: 8px; outline: none;
+    }
+    .field:focus { border-color: var(--text); }
+    textarea.field { min-height: 82px; resize: vertical; line-height: 1.45; }
 
     /* Toast */
     .toast {
-      position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-18px);
-      background: rgba(15, 23, 42, 0.96); border: 1px solid var(--border); color: #fff;
-      padding: 9px 16px; border-radius: 12px; font-size: 12px; font-weight: 500;
-      display: flex; align-items: center; gap: 8px; opacity: 0; pointer-events: none;
-      transition: 0.25s; z-index: 60; white-space: nowrap;
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(16px);
+      background: var(--text); color: var(--bg);
+      padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: 0.2s; z-index: 80;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* Right / Bottom Control Panel */
-    .controls-col { display: flex; flex-direction: column; gap: 12px; }
+    video.hidden { position: fixed; top: -9999px; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
-    /* Desktop Tab Bar */
-    .desktop-tabs {
-      display: none;
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 5px; gap: 4px;
+    /* ================= PHONE SENDER UI (WHEN QR IS SCANNED) ================= */
+    .sender-page {
+      display: none; min-height: 100dvh; padding: 20px;
+      flex-direction: column; align-items: center; justify-content: center;
+      background: var(--bg);
     }
-    @media (min-width: 900px) { .desktop-tabs { display: flex; } }
-
-    .d-tab {
-      flex: 1; border: none; background: transparent; color: var(--muted);
-      padding: 9px 8px; border-radius: 10px; font-size: 12px; font-weight: 600;
-      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    .sender-page.active { display: flex; }
+    .sender-card {
+      width: 100%; max-width: 400px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      display: flex; flex-direction: column; gap: 14px;
     }
-    .d-tab.active { background: var(--accent); color: #fff; }
-
-    .tab-pane { display: none; animation: fadeUp 0.2s ease; }
-    .tab-pane.active { display: block; }
-    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-
-    .box {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 16px; padding: 14px; margin-bottom: 12px;
+    .sender-video-box {
+      width: 100%; aspect-ratio: 16/9; background: #000;
+      border-radius: 10px; overflow: hidden; border: 1px solid var(--border-strong);
+      position: relative;
     }
-    .box-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-    .box-head h3 { font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
-    .box p { font-size: 12px; color: var(--muted); line-height: 1.45; margin-bottom: 12px; }
-
-    .badge { font-size: 9px; font-weight: 700; padding: 3px 7px; border-radius: 6px; text-transform: uppercase; }
-    .badge.ai { background: rgba(168, 85, 247, 0.2); color: #e9d5ff; }
-    .badge.pro { background: rgba(6, 182, 212, 0.2); color: #a5f3fc; }
-    .badge.rec { background: rgba(239, 68, 68, 0.2); color: #fecaca; }
-
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn {
-      flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 12px;
-      border: 1px solid var(--border); background: rgba(255,255,255,0.06);
-      color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 7px; transition: 0.15s;
+    .sender-video-box video { width: 100%; height: 100%; object-fit: cover; }
+    .quality-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .q-btn {
+      padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--elevated); color: var(--text); text-align: left; cursor: pointer;
     }
-    .btn:active { transform: scale(0.96); }
-    .btn.active, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn.purple { background: var(--purple); border-color: var(--purple); color: #fff; }
-    .btn.cyan { background: var(--cyan); border-color: var(--cyan); color: #05070c; }
-    .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-    .btn:disabled { opacity: 0.4; pointer-events: none; }
-
-    /* QR Box */
-    #qrContainer {
-      display: none; flex-direction: column; align-items: center; gap: 10px;
-      margin-top: 12px; padding: 16px; background: rgba(255,255,255,0.04);
-      border-radius: 14px; border: 1px dashed var(--cyan);
-    }
-    #qrContainer.show { display: flex; }
-    #qrcode { background: #fff; padding: 10px; border-radius: 12px; }
-    .qr-status { font-size: 12px; color: var(--cyan); font-weight: 600; text-align: center; }
-
-    /* Mobile Bottom Floating Capsule Nav */
-    .bottom-nav {
-      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 40;
-      background: rgba(14, 18, 30, 0.9); backdrop-filter: blur(20px);
-      border: 1px solid rgba(255,255,255,0.14); border-radius: 999px;
-      padding: 6px; display: flex; gap: 4px; box-shadow: 0 12px 35px rgba(0,0,0,0.75);
-    }
-    @media (min-width: 900px) { .bottom-nav { display: none; } }
-
-    .nav-btn {
-      border: none; background: transparent; color: var(--muted);
-      padding: 10px 14px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
-      display: flex; align-items: center; gap: 6px; cursor: pointer;
-    }
-    .nav-btn.active { background: var(--accent); color: #fff; }
-
-    /* 2nd Phone Sender Mode */
-    .sender-screen {
-      display: none; min-height: 100dvh; flex-direction: column;
-      align-items: center; justify-content: center; padding: 24px; text-align: center;
-    }
-    .sender-screen.active { display: flex; }
-    .sender-video {
-      width: 100%; max-width: 420px; aspect-ratio: 16/9; object-fit: cover;
-      border-radius: 18px; border: 2px solid var(--cyan); margin: 16px 0; background: #000;
-    }
+    .q-btn.active { border-color: var(--text); background: var(--text); color: var(--bg); }
+    .q-btn strong { display: block; font-size: 12px; font-family: var(--font-mono); }
+    .q-btn span { font-size: 10px; opacity: 0.75; }
   </style>
 </head>
 <body>
 
-  <!-- 2ND PHONE SENDER SCREEN (Auto-opens when QR is scanned) -->
-  <div class="sender-screen" id="senderScreen">
-    <div class="brand-icon" style="width:48px;height:48px;font-size:20px;margin-bottom:10px;">
-      <i class="fa-solid fa-satellite-dish"></i>
-    </div>
-    <h2 id="senderTitle">Wireless Phone Camera</h2>
-    <p style="font-size:13px;color:var(--muted);margin-top:4px;max-width:300px;" id="senderSub">Tap below to connect your phone camera to your PC / Main Studio.</p>
-    <video id="senderPreview" class="sender-video" autoplay playsinline muted></video>
-    <div class="btn-row" style="max-width:360px;width:100%;">
-      <button class="primary-btn" style="flex:1;justify-content:center;" id="senderConnectBtn">
-        <i class="fa-solid fa-link"></i> Connect Camera Now
-      </button>
-      <button class="secondary-btn" id="senderFlipBtn" style="display:none;">
-        <i class="fa-solid fa-camera-rotate"></i> Flip
-      </button>
+  <!-- ================= PHONE SENDER MODE (AUTO-OPENS ON QR SCAN) ================= -->
+  <div class="sender-page" id="senderPage">
+    <div class="sender-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div class="brand">
+          <div class="brand-mark"><i class="fa-solid fa-video"></i></div>
+          <span class="brand-name">Wireless Cam</span>
+        </div>
+        <span class="status-badge"><span class="dot" id="sDot"></span><span id="sStatus">IDLE</span></span>
+      </div>
+
+      <div class="sender-video-box">
+        <video id="senderPreview" autoplay playsinline muted></video>
+      </div>
+
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:600;">
+          CAMERA QUALITY (Controls Phone Heat & Data)
+        </div>
+        <div class="quality-grid">
+          <button class="q-btn" onclick="changeSenderQuality('480p', this)">
+            <strong>480p · 24fps</strong><span>Battery Saver / Low Net</span>
+          </button>
+          <button class="q-btn active" onclick="changeSenderQuality('720p', this)">
+            <strong>720p · 30fps</strong><span>Balanced & Cool (Best)</span>
+          </button>
+          <button class="q-btn" onclick="changeSenderQuality('1080p', this)">
+            <strong>1080p · 30fps</strong><span>Full HD Crisp</span>
+          </button>
+          <button class="q-btn" onclick="changeSenderQuality('4k', this)">
+            <strong>4K · Max Native</strong><span>Pro Sensor (High Heat)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="btn primary" id="senderConnectBtn"><i class="fa-solid fa-link"></i> Connect to Studio</button>
+        <button class="btn" id="senderFlipBtn" style="display:none;"><i class="fa-solid fa-camera-rotate"></i> Flip Cam</button>
+      </div>
     </div>
   </div>
 
-  <!-- MAIN STUDIO APP -->
-  <div id="mainApp">
-    <header class="top-bar">
+  <!-- ================= MAIN STUDIO WORKSPACE ================= -->
+  <div id="studioApp">
+    <header class="topbar">
       <div class="brand">
-        <div class="brand-icon"><i class="fa-solid fa-microchip"></i></div>
-        <div>
-          <h1>MagicCam AI Pro V3</h1>
-          <span>Zero-Distortion + PC Phone Link</span>
-        </div>
+        <div class="brand-mark"><i class="fa-solid fa-aperture"></i></div>
+        <span class="brand-name">MagicCam Studio</span>
+        <span class="brand-tag">PRO V4</span>
       </div>
-      <div class="top-actions">
-        <div class="pill"><span class="dot" id="statusDot"></span><span id="statusText">READY</span></div>
-        <button class="icon-btn" id="flipCamBtn" title="Flip Local Camera"><i class="fa-solid fa-camera-rotate"></i></button>
-        <button class="icon-btn on" id="mirrorBtn" title="Mirror Video"><i class="fa-solid fa-left-right"></i></button>
+      <div class="telemetry">
+        <span id="resTelemetry">1280×720</span>
+        <span class="status-badge"><span class="dot" id="statusDot"></span><span id="statusText">STANDBY</span></span>
       </div>
     </header>
 
-    <div class="toast" id="toast"><i class="fa-solid fa-bolt"></i><span id="toastMsg">Ready</span></div>
+    <div class="toast" id="toast">Ready</div>
+    <video id="localVideo" class="hidden" autoplay playsinline muted></video>
 
-    <!-- Hidden Sources -->
-    <video id="rawVideo" class="hidden" autoplay playsinline muted></video>
-    <video id="remoteVideo" class="hidden" autoplay playsinline muted></video>
-    <input type="file" id="arPhotoInput" accept="image/*" style="display:none;" />
+    <main class="workspace">
+      <!-- LEFT: STAGE -->
+      <section class="stage-col">
+        <!-- Aspect Ratio & Layout Toolbar -->
+        <div class="stage-toolbar">
+          <div class="seg-group" title="Canvas Aspect Ratio">
+            <button class="seg-btn active" onclick="setAspect('16:9', this)">16:9</button>
+            <button class="seg-btn" onclick="setAspect('9:16', this)">9:16</button>
+            <button class="seg-btn" onclick="setAspect('4:3', this)">4:3</button>
+            <button class="seg-btn" onclick="setAspect('1:1', this)">1:1</button>
+          </div>
 
-    <!-- Main Responsive Grid -->
-    <div class="studio-layout">
-
-      <!-- Left: Camera Viewport -->
-      <div class="stage">
-        <canvas id="outputCanvas" width="1280" height="720"></canvas>
-
-        <div class="countdown" id="countdownBox">
-          <h1 id="cdNum">3</h1>
-          <span id="cdText">Step out of frame...</span>
-        </div>
-
-        <div class="overlay" id="startOverlay">
-          <i class="fa-solid fa-wand-magic-sparkles hero"></i>
-          <h2>Choose Camera Source</h2>
-          <p>On phone, use Local Camera. On PC without a webcam, choose <b>PC Mode (QR)</b> to stream your phone wirelessly!</p>
-          <div class="start-btn-group">
-            <button class="primary-btn" id="startLocalBtn"><i class="fa-solid fa-video"></i> Start Local Camera</button>
-            <button class="secondary-btn" id="startPcQrBtn"><i class="fa-solid fa-qrcode"></i> PC Mode (Use Phone via QR)</button>
+          <div class="seg-group" title="Multi-Camera Layout">
+            <button class="seg-btn active" onclick="setLayout('single', this)">Single</button>
+            <button class="seg-btn" onclick="setLayout('pip', this)">PiP</button>
+            <button class="seg-btn" onclick="setLayout('split', this)">Split</button>
+            <button class="seg-btn" onclick="setLayout('grid', this)">Grid</button>
           </div>
         </div>
-      </div>
 
-      <!-- Right: Controls -->
-      <div class="controls-col">
-        <!-- Desktop Tabs -->
-        <div class="desktop-tabs">
-          <button class="d-tab active" data-tab="ai" onclick="switchTab('ai')"><i class="fa-solid fa-person-rays"></i> AI Scan</button>
-          <button class="d-tab" data-tab="hand" onclick="switchTab('hand')"><i class="fa-solid fa-hand"></i> AR Hand</button>
-          <button class="d-tab" data-tab="multicam" onclick="switchTab('multicam')"><i class="fa-solid fa-qrcode"></i> Phone QR</button>
-          <button class="d-tab" data-tab="record" onclick="switchTab('record')"><i class="fa-solid fa-film"></i> 4K Rec</button>
-        </div>
+        <!-- Viewport -->
+        <div class="stage-canvas-wrap">
+          <div class="canvas-frame">
+            <canvas id="outputCanvas" width="1280" height="720"></canvas>
 
-        <!-- TAB 1: AI SCAN -->
-        <div class="tab-pane active" id="pane-ai">
-          <div class="box">
-            <div class="box-head">
-              <h3><i class="fa-solid fa-person-rays" style="color:var(--purple);"></i> Real AI Snap & Vanish</h3>
-              <span class="badge ai" id="aiStateBadge">AI Ready</span>
-            </div>
-            <p>1. Save empty background. 2. Enable <b>Finger Snap AI</b> — snap thumb + middle finger to dissolve ONLY your body!</p>
-            <div class="btn-row">
-              <button class="btn" onclick="captureEmptyBg()"><i class="fa-solid fa-image"></i> 1. Save Empty Room</button>
-              <button class="btn purple" id="snapAiBtn" onclick="toggleSnapAI()"><i class="fa-solid fa-hand-sparkles"></i> 2. Snap AI: OFF</button>
-            </div>
-            <div class="btn-row" style="margin-top:8px;">
-              <button class="btn" id="manualVanishBtn" onclick="togglePersonVanish()" disabled><i class="fa-solid fa-ghost"></i> Manual Vanish</button>
-              <button class="btn" id="holoBtn" onclick="toggleHologram()"><i class="fa-solid fa-user-astronaut"></i> AI Hologram</button>
+            <!-- Secret Teleprompter (Only visible on your monitor, NOT in video output) -->
+            <div class="teleprompter-overlay" id="teleprompterOverlay">
+              <span class="teleprompter-tag">HIDDEN FROM OUTPUT</span>
+              <div class="teleprompter-text" id="teleprompterDisplay"></div>
             </div>
           </div>
 
-          <div class="box">
-            <div class="box-head">
-              <h3><i class="fa-solid fa-snowflake" style="color:var(--accent);"></i> Meeting Escapes</h3>
-              <span class="badge pro">Instant</span>
-            </div>
-            <div class="btn-row">
-              <button class="btn" id="freezeBtn" onclick="toggleQuickMode('freeze')"><i class="fa-solid fa-snowflake"></i> Freeze</button>
-              <button class="btn" id="lagBtn" onclick="toggleQuickMode('lag')"><i class="fa-solid fa-wifi"></i> Fake Lag</button>
-              <button class="btn" onclick="resetAll()"><i class="fa-solid fa-rotate-left"></i> Normal</button>
+          <!-- Initial Source Picker -->
+          <div class="start-overlay" id="startOverlay">
+            <h2>Start Your Broadcast Studio</h2>
+            <p>Connect one or multiple phones wirelessly via QR code (with per-phone quality control), or start with your device camera.</p>
+            <div class="row" style="max-width:380px;width:100%;">
+              <button class="btn primary" onclick="startLocalCam()"><i class="fa-solid fa-video"></i> Local Camera</button>
+              <button class="btn" onclick="startQrHub()"><i class="fa-solid fa-qrcode"></i> Connect Phones (QR)</button>
             </div>
           </div>
         </div>
 
-        <!-- TAB 2: AR HAND -->
-        <div class="tab-pane" id="pane-hand">
-          <div class="box">
-            <div class="box-head">
-              <h3><i class="fa-solid fa-hand-pointer" style="color:var(--cyan);"></i> Move Photo With Fingers</h3>
-              <span class="badge ai">MediaPipe Hands</span>
-            </div>
-            <p>Upload any photo (keeps exact original ratio — zero stretching). Pinch <b>Thumb + Index Finger</b> in mid-air to grab & move it!</p>
-            <div class="btn-row">
-              <button class="btn cyan" id="handArBtn" onclick="toggleHandAR()"><i class="fa-solid fa-hand"></i> AR Hand: OFF</button>
-              <button class="btn" onclick="document.getElementById('arPhotoInput').click()"><i class="fa-solid fa-upload"></i> Upload Photo</button>
-            </div>
-            <div class="btn-row" style="margin-top:8px;">
-              <button class="btn" id="skeletonBtn" onclick="toggleSkeleton()"><i class="fa-solid fa-diagram-project"></i> Hand Dots: ON</button>
-              <button class="btn" onclick="resetArPos()"><i class="fa-solid fa-arrows-to-dot"></i> Center Photo</button>
-            </div>
+        <!-- Bottom Camera Angle & Instant Escape Controls -->
+        <div class="angle-bar">
+          <div class="angle-controls">
+            <button class="mini-btn" onclick="rotateActiveCam()"><i class="fa-solid fa-rotate-right"></i> Rotate <span id="rotVal">0°</span></button>
+            <button class="mini-btn" id="mirrorActiveBtn" onclick="mirrorActiveCam()"><i class="fa-solid fa-left-right"></i> Mirror</button>
+            <button class="mini-btn" onclick="cycleZoom()"><i class="fa-solid fa-magnifying-glass-plus"></i> Zoom <span id="zoomVal">1.0x</span></button>
+          </div>
+          <div class="angle-controls">
+            <button class="mini-btn danger" id="freezeQuickBtn" onclick="toggleFreeze()"><i class="fa-solid fa-snowflake"></i> Freeze</button>
+            <button class="mini-btn danger" id="shieldQuickBtn" onclick="toggleShield()"><i class="fa-solid fa-eye-slash"></i> Privacy Shield</button>
           </div>
         </div>
+      </section>
 
-        <!-- TAB 3: QR PHONE LINK -->
-        <div class="tab-pane" id="pane-multicam">
-          <div class="box">
-            <div class="box-head">
-              <h3><i class="fa-solid fa-qrcode" style="color:var(--cyan);"></i> Private QR Phone Link</h3>
-              <span class="badge pro">Locked Room</span>
-            </div>
-            <p>Generates a private encrypted room ID. Scan with your phone camera to stream live to PC or add a 2nd camera angle.</p>
-            <div class="btn-row">
-              <button class="btn cyan" onclick="startMultiCamHost()"><i class="fa-solid fa-qrcode"></i> Generate New QR</button>
-              <button class="btn" id="layoutBtn" onclick="cycleMultiLayout()" disabled><i class="fa-solid fa-table-columns"></i> Layout: Auto</button>
-            </div>
-            <div class="btn-row" style="margin-top:8px;">
-              <button class="btn" id="copyLinkBtn" onclick="copyJoinLink()" disabled><i class="fa-solid fa-copy"></i> Copy Link</button>
-              <button class="btn danger" id="disconnectBtn" onclick="disconnectPhone()" disabled><i class="fa-solid fa-plug-circle-xmark"></i> Disconnect</button>
-            </div>
-            <div id="qrContainer">
-              <div id="qrcode"></div>
-              <div class="qr-status" id="qrStatusText">Scan with your phone camera...</div>
-            </div>
-          </div>
+      <!-- RIGHT: PRO INSPECTOR -->
+      <aside class="inspector">
+        <div class="inspector-tabs">
+          <button class="tab-btn active" onclick="openPane('cams', this)"><i class="fa-solid fa-camera"></i><span>Cameras</span></button>
+          <button class="tab-btn" onclick="openPane('studio', this)"><i class="fa-solid fa-sliders"></i><span>Studio AI</span></button>
+          <button class="tab-btn" onclick="openPane('meeting', this)"><i class="fa-solid fa-briefcase"></i><span>Meeting</span></button>
+          <button class="tab-btn" onclick="openPane('record', this)"><i class="fa-solid fa-circle-dot"></i><span>Record</span></button>
         </div>
 
-        <!-- TAB 4: 4K RECORDER -->
-        <div class="tab-pane" id="pane-record">
-          <div class="box">
-            <div class="box-head">
-              <h3><i class="fa-solid fa-film" style="color:var(--danger);"></i> Studio Video Recorder</h3>
-              <span class="badge rec">Direct Save</span>
-            </div>
-            <p>Choose output resolution and record everything on screen (AI Vanish + AR Photo + Phone Link) directly to Downloads.</p>
-            <div class="btn-row" style="margin-bottom:10px;">
-              <button class="btn active" id="res720" onclick="setResolution(1280, 720, '720p')">720p Fast</button>
-              <button class="btn" id="res1080" onclick="setResolution(1920, 1080, '1080p')">1080p HD</button>
-              <button class="btn" id="res4k" onclick="setResolution(3840, 2160, '4K')">4K UHD</button>
-            </div>
-            <div class="btn-row">
-              <button class="btn danger" id="recBtn" onclick="toggleRecording()"><i class="fa-solid fa-circle-dot"></i> Start Recording</button>
+        <div class="inspector-body">
+
+          <!-- PANE 1: MULTI-CAMERA HUB -->
+          <div class="pane active" id="pane-cams">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title"><i class="fa-solid fa-layer-group"></i> Connected Cameras (<span id="camCount">0</span>)</span>
+              </div>
+              <div class="cam-list" id="camList">
+                <div style="font-size:11.5px;color:var(--muted);text-align:center;padding:10px 0;">
+                  No cameras connected yet.
+                </div>
+              </div>
+              <div class="row">
+                <button class="btn" onclick="startLocalCam()"><i class="fa-solid fa-laptop"></i> Add Local</button>
+                <button class="btn primary" onclick="initPeerHost()"><i class="fa-solid fa-qrcode"></i> Add Phone QR</button>
+              </div>
+
+              <div class="qr-wrap" id="qrWrap">
+                <div id="qrcode"></div>
+                <div class="qr-hint" id="qrHint">Scan with 1, 2, or up to 4 phones to add multiple angles.</div>
+                <button class="btn" onclick="copyRoomLink()"><i class="fa-solid fa-copy"></i> Copy Wireless Link</button>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
 
-    <!-- Mobile Bottom Floating Capsule Nav -->
-    <nav class="bottom-nav">
-      <button class="nav-btn active" data-tab="ai" onclick="switchTab('ai')"><i class="fa-solid fa-person-rays"></i><span>AI Scan</span></button>
-      <button class="nav-btn" data-tab="hand" onclick="switchTab('hand')"><i class="fa-solid fa-hand"></i><span>AR Hand</span></button>
-      <button class="nav-btn" data-tab="multicam" onclick="switchTab('multicam')"><i class="fa-solid fa-qrcode"></i><span>Phone QR</span></button>
-      <button class="nav-btn" data-tab="record" onclick="switchTab('record')"><i class="fa-solid fa-film"></i><span>4K Rec</span></button>
-    </nav>
+          <!-- PANE 2: STUDIO LIGHTING & AI -->
+          <div class="pane" id="pane-studio">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Background (MediaPipe)</span>
+              </div>
+              <p class="card-sub">Runs 100% locally in your browser. Cleanly separates you from your room.</p>
+              <div class="row">
+                <button class="btn" id="aiOffBtn" onclick="setAiBg('off')">Off</button>
+                <button class="btn" id="aiBlurBtn" onclick="setAiBg('blur')">Pro Blur</button>
+                <button class="btn" id="aiStudioBtn" onclick="setAiBg('dark')">Dark Studio</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title"><i class="fa-solid fa-sun"></i> Studio Color & Lighting</span>
+                <button class="mini-btn" style="height:24px;font-size:10px;" onclick="applyPreset('natural')">Reset</button>
+              </div>
+              <div class="row" style="margin-bottom:12px;">
+                <button class="mini-btn" onclick="applyPreset('crisp')">Studio Crisp</button>
+                <button class="mini-btn" onclick="applyPreset('lowlight')">Low-Light</button>
+                <button class="mini-btn" onclick="applyPreset('cinema')">Warm</button>
+              </div>
+              <div class="slider-row">
+                <div class="slider-label"><span>Brightness</span><span id="valBright">100%</span></div>
+                <input type="range" id="slBright" min="60" max="150" value="100" oninput="updateColor()" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-label"><span>Contrast</span><span id="valContrast">100%</span></div>
+                <input type="range" id="slContrast" min="70" max="150" value="100" oninput="updateColor()" />
+              </div>
+              <div class="slider-row" style="margin-bottom:0;">
+                <div class="slider-label"><span>Saturation</span><span id="valSat">100%</span></div>
+                <input type="range" id="slSat" min="0" max="160" value="100" oninput="updateColor()" />
+              </div>
+            </div>
+          </div>
+
+          <!-- PANE 3: MEETING PRO TOOLS -->
+          <div class="pane" id="pane-meeting">
+            <!-- Secret Teleprompter -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title"><i class="fa-solid fa-scroll"></i> Secret Teleprompter</span>
+                <button class="mini-btn" id="tpToggleBtn" onclick="toggleTeleprompter()">OFF</button>
+              </div>
+              <p class="card-sub">Read your English script or interview notes right near the camera lens. Hidden from video output.</p>
+              <textarea class="field" id="tpScript" placeholder="Paste your meeting talking points or English script here...">Hi everyone, thanks for joining today. Let me quickly walk you through our progress on the Q4 architecture and the next milestones...</textarea>
+              <div class="slider-row">
+                <div class="slider-label"><span>Scroll Speed</span><span id="tpSpeedVal">2</span></div>
+                <input type="range" id="tpSpeed" min="0" max="6" step="0.5" value="1.5" oninput="document.getElementById('tpSpeedVal').textContent=this.value" />
+              </div>
+              <div class="row">
+                <button class="btn primary" id="tpPlayBtn" onclick="toggleTpScroll()"><i class="fa-solid fa-play"></i> Start Scroll</button>
+                <button class="btn" onclick="resetTpScroll()"><i class="fa-solid fa-rotate-left"></i> Top</button>
+              </div>
+            </div>
+
+            <!-- Broadcast Name Tag -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title"><i class="fa-solid fa-id-badge"></i> Broadcast Lower-Third</span>
+                <button class="mini-btn" id="ltToggleBtn" onclick="toggleLowerThird()">OFF</button>
+              </div>
+              <input type="text" class="field" id="ltName" value="Sibnath Bairagi" placeholder="Your Name" />
+              <input type="text" class="field" id="ltRole" value="Product Engineer · Live" placeholder="Title / Role" style="margin-bottom:0;" />
+            </div>
+          </div>
+
+          <!-- PANE 4: STUDIO RECORDER -->
+          <div class="pane" id="pane-record">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title"><i class="fa-solid fa-film"></i> Export & Record</span>
+              </div>
+              <p class="card-sub">Records your exact canvas (with active Aspect Ratio, Multi-Cam layout, Color Grading, and Lower-Third).</p>
+              <div class="slider-row">
+                <div class="slider-label"><span>Bitrate Quality</span><span id="bitVal">12 Mbps (High)</span></div>
+                <input type="range" id="slBitrate" min="4" max="24" step="2" value="12" oninput="document.getElementById('bitVal').textContent=this.value+' Mbps'" />
+              </div>
+              <button class="btn danger" id="recBtn" onclick="toggleRecording()">
+                <i class="fa-solid fa-circle-dot"></i> Start Recording
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+    </main>
   </div>
 
   <script>
-    // Reliable Google STUN Servers for Cross-Network PC <-> Phone Connection
     const PEER_CONFIG = {
       config: {
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' }
+          { urls: 'stun:stun1.l.google.com:19302' }
         ]
       }
     };
 
-    // ==========================================
-    // 1. CHECK IF OPENED AS PHONE SENDER (VIA QR)
-    // ==========================================
+    // ==================================================
+    // 1. PHONE SENDER MODE (WITH LIVE QUALITY CONTROL)
+    // ==================================================
     const urlParams = new URLSearchParams(window.location.search);
-    const joinPeerId = urlParams.get('join');
+    const joinId = urlParams.get('join');
 
-    if (joinPeerId) {
-      document.getElementById('mainApp').style.display = 'none';
-      document.getElementById('senderScreen').classList.add('active');
-      setupSenderScreen(joinPeerId);
+    if (joinId) {
+      document.getElementById('studioApp').style.display = 'none';
+      document.getElementById('senderPage').classList.add('active');
+      initPhoneSender(joinId);
     }
 
-    function setupSenderScreen(targetId) {
-      let senderFacing = 'user';
-      let senderStream = null;
-      let senderPeer = null;
-      let activeCall = null;
+    let senderQuality = '720p';
+    let senderFacing = 'user';
+    let senderStream = null;
+    let senderPeer = null;
+    let senderCall = null;
 
+    const QUALITY_MAP = {
+      '480p':  { width: { ideal: 854 },  height: { ideal: 480 },  frameRate: { ideal: 24 } },
+      '720p':  { width: { ideal: 1280 }, height: { ideal: 720 },  frameRate: { ideal: 30 } },
+      '1080p': { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+      '4k':    { width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 30 } }
+    };
+
+    function initPhoneSender(targetId) {
       const connectBtn = document.getElementById('senderConnectBtn');
       const flipBtn = document.getElementById('senderFlipBtn');
-      const title = document.getElementById('senderTitle');
-      const sub = document.getElementById('senderSub');
 
-      async function startAndCall() {
+      async function getCamStream() {
+        if (senderStream) senderStream.getTracks().forEach(t => t.stop());
+        const q = QUALITY_MAP[senderQuality];
+        senderStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: senderFacing, width: q.width, height: q.height, frameRate: q.frameRate },
+          audio: false
+        });
+        document.getElementById('senderPreview').srcObject = senderStream;
+        return senderStream;
+      }
+
+      async function connectOrUpdate() {
         try {
-          title.textContent = 'Starting Camera...';
-          if (senderStream) senderStream.getTracks().forEach(t => t.stop());
-          senderStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: senderFacing, width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-          });
-          document.getElementById('senderPreview').srcObject = senderStream;
+          document.getElementById('sStatus').textContent = 'STARTING...';
+          const stream = await getCamStream();
+          const newTrack = stream.getVideoTracks()[0];
 
-          if (!senderPeer) {
+          if (senderCall && senderCall.peerConnection) {
+            // Seamlessly swap video quality without disconnecting!
+            const videoSender = senderCall.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+            if (videoSender) await videoSender.replaceTrack(newTrack);
+            document.getElementById('sStatus').textContent = `LIVE · ${senderQuality.toUpperCase()}`;
+          } else {
             senderPeer = new Peer(undefined, PEER_CONFIG);
             senderPeer.on('open', () => {
-              activeCall = senderPeer.call(targetId, senderStream);
-              title.textContent = 'Connected Live!';
-              sub.textContent = 'Streaming wirelessly to your Main Studio.';
+              senderCall = senderPeer.call(targetId, stream);
+              document.getElementById('sDot').className = 'dot live';
+              document.getElementById('sStatus').textContent = `LIVE · ${senderQuality.toUpperCase()}`;
               connectBtn.style.display = 'none';
               flipBtn.style.display = 'inline-flex';
             });
-            senderPeer.on('error', (err) => {
-              title.textContent = 'Connection Failed';
-              sub.textContent = 'Generate a fresh QR code on PC and scan again.';
+            senderPeer.on('error', () => {
+              document.getElementById('sStatus').textContent = 'FAILED · RESCAN QR';
             });
-          } else {
-            if (activeCall) activeCall.close();
-            activeCall = senderPeer.call(targetId, senderStream);
           }
         } catch (e) {
-          title.textContent = 'Camera Permission Denied';
-          sub.textContent = 'Please allow camera access in your phone browser.';
+          document.getElementById('sStatus').textContent = 'CAM BLOCKED';
         }
       }
 
-      connectBtn.addEventListener('click', startAndCall);
+      window.changeSenderQuality = (q, btn) => {
+        senderQuality = q;
+        document.querySelectorAll('.q-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (senderCall) connectOrUpdate();
+      };
+
+      connectBtn.addEventListener('click', connectOrUpdate);
       flipBtn.addEventListener('click', () => {
         senderFacing = senderFacing === 'user' ? 'environment' : 'user';
-        startAndCall();
+        connectOrUpdate();
       });
     }
 
-    // ==========================================
-    // 2. MAIN STUDIO ENGINE
-    // ==========================================
-    const rawVideo = document.getElementById('rawVideo');
-    const remoteVideo = document.getElementById('remoteVideo');
+    // ==================================================
+    // 2. MAIN STUDIO ENGINE (MULTI-CAM + PRO TOOLS)
+    // ==================================================
     const canvas = document.getElementById('outputCanvas');
     const ctx = canvas.getContext('2d');
-
-    const bgCanvas = document.createElement('canvas');
-    const bgCtx = bgCanvas.getContext('2d');
     const freezeCanvas = document.createElement('canvas');
     const freezeCtx = freezeCanvas.getContext('2d');
     const personCanvas = document.createElement('canvas');
     const personCtx = personCanvas.getContext('2d');
 
-    let localStream = null;
-    let facingMode = 'user';
-    let isMirrored = true;
-    let engineRunning = false;
+    // Multi-Camera Store
+    const cameras = []; // { id, name, video, stream, rotation:0, zoom:1, mirror:false, isLocal:bool }
+    let activeCamId = null;
+    let currentLayout = 'single'; // single, pip, split, grid
+    let engineStarted = false;
 
-    // AI & Mode State
-    let hasEmptyBg = false;
-    let personVanished = false;
-    let hologramMode = false;
-    let snapAiEnabled = false;
-    let handArEnabled = false;
-    let showHandLasers = true;
-    let quickMode = 'normal';
-    let lastLagTime = 0;
-
-    // Multi-Cam State
+    // PeerJS Host
     let hostPeer = null;
-    let currentCall = null;
-    let remoteConnected = false;
-    let multiLayout = 'pip'; // pip, split
-    let currentJoinUrl = '';
+    let roomUrl = '';
+    let phoneCounter = 0;
 
-    // AR Photo State (Preserves Exact Aspect Ratio)
-    const arImg = new Image();
-    let arImgLoaded = false;
-    let arObj = { x: 0.5, y: 0.45, grabbing: false };
-    let dustParticles = [];
-
-    // MediaPipe State
-    let handsModel = null;
+    // Studio Effects State
+    let aiBgMode = 'off'; // off, blur, dark
     let segModel = null;
     let latestMask = null;
-    let latestHands = null;
     let aiBusy = false;
-    let snapPinchedAt = 0;
-    let lastSnapTrigger = 0;
+    let isFrozen = false;
+    let isShield = false;
+    let showLowerThird = false;
+    let colorCfg = { bright: 100, contrast: 100, sat: 100 };
+
+    // Teleprompter State
+    let tpVisible = false;
+    let tpScrolling = false;
+    let tpOffset = 0;
 
     // Recorder State
-    let mediaRecorder = null;
-    let recordedChunks = [];
+    let recorder = null;
+    let recChunks = [];
     let isRecording = false;
 
-    // ZERO-DISTORTION DRAW HELPER (Just like CSS object-fit: cover)
-    function drawCover(targetCtx, src, dx, dy, dw, dh, mirror = false) {
-      const sw = src.videoWidth || src.naturalWidth || src.width;
-      const sh = src.videoHeight || src.naturalHeight || src.height;
-      if (!sw || !sh) return;
-
-      const srcRatio = sw / sh;
-      const dstRatio = dw / dh;
-      let sx = 0, sy = 0, sWidth = sw, sHeight = sh;
-
-      if (srcRatio > dstRatio) {
-        sWidth = sh * dstRatio;
-        sx = (sw - sWidth) / 2;
-      } else {
-        sHeight = sw / dstRatio;
-        sy = (sh - sHeight) / 2;
-      }
-
-      targetCtx.save();
-      if (mirror) {
-        targetCtx.translate(dx + dw, dy);
-        targetCtx.scale(-1, 1);
-        targetCtx.drawImage(src, sx, sy, sWidth, sHeight, 0, 0, dw, dh);
-      } else {
-        targetCtx.drawImage(src, sx, sy, sWidth, sHeight, dx, dy, dw, dh);
-      }
-      targetCtx.restore();
+    let toastTimer;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
     }
 
-    // Active Primary Source (Uses Local Cam if available, otherwise Remote Phone Cam on PC!)
-    function getPrimaryVideo() {
-      if (localStream && rawVideo.readyState >= 2) return rawVideo;
-      if (remoteConnected && remoteVideo.readyState >= 2) return remoteVideo;
-      return null;
+    function setStatus(text, dotClass) {
+      document.getElementById('statusText').textContent = text;
+      document.getElementById('statusDot').className = 'dot ' + (dotClass || '');
     }
 
-    let toastT;
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      document.getElementById('toastMsg').textContent = msg;
-      t.classList.add('show');
-      clearTimeout(toastT);
-      toastT = setTimeout(() => t.classList.remove('show'), 2800);
-    }
-
-    function setStatus(txt, cls) {
-      document.getElementById('statusText').textContent = txt;
-      document.getElementById('statusDot').className = 'dot ' + cls;
-    }
-
-    function switchTab(name) {
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    function openPane(name, btn) {
+      document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
       document.getElementById('pane-' + name).classList.add('active');
-      document.querySelectorAll('.nav-btn, .d-tab').forEach(b => {
-        b.classList.toggle('active', b.dataset.tab === name);
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // Aspect Ratio Switcher
+    const ASPECTS = {
+      '16:9': [1280, 720],
+      '9:16': [720, 1280],
+      '4:3':  [1280, 960],
+      '1:1':  [1080, 1080]
+    };
+
+    function setAspect(ratio, btn) {
+      if (isRecording) return toast('Stop recording before changing aspect ratio');
+      const [w, h] = ASPECTS[ratio];
+      [canvas, freezeCanvas, personCanvas].forEach(c => { c.width = w; c.height = h; });
+      document.getElementById('resTelemetry').textContent = `${w}×${h}`;
+      btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      toast(`Aspect Ratio: ${ratio}`);
+    }
+
+    function setLayout(layout, btn) {
+      currentLayout = layout;
+      btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // Add Camera to Studio
+    function registerCamera(cam) {
+      cameras.push(cam);
+      if (!activeCamId) activeCamId = cam.id;
+      renderCamList();
+      document.getElementById('startOverlay').classList.add('hidden');
+      setStatus('LIVE', 'live');
+      startEngine();
+    }
+
+    function renderCamList() {
+      const list = document.getElementById('camList');
+      document.getElementById('camCount').textContent = cameras.length;
+      if (cameras.length === 0) {
+        list.innerHTML = `<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:10px 0;">No cameras connected yet.</div>`;
+        return;
+      }
+      list.innerHTML = '';
+      cameras.forEach(cam => {
+        const div = document.createElement('div');
+        div.className = 'cam-item' + (cam.id === activeCamId ? ' active' : '');
+        div.onclick = () => { activeCamId = cam.id; renderCamList(); syncAngleUI(); };
+        div.innerHTML = `
+          <div class="cam-meta">
+            <i class="fa-solid ${cam.isLocal ? 'fa-laptop' : 'fa-mobile-screen'}" style="color:var(--muted);"></i>
+            <div>
+              <strong>${cam.name}</strong>
+              <span>Rot ${cam.rotation}° · Zoom ${cam.zoom.toFixed(1)}x</span>
+            </div>
+          </div>
+          <span style="font-size:10px;font-family:var(--font-mono);color:${cam.id === activeCamId ? 'var(--live)' : 'var(--muted)'};">
+            ${cam.id === activeCamId ? 'PRIMARY' : 'SELECT'}
+          </span>
+        `;
+        list.appendChild(div);
       });
     }
 
-    function syncBuffers(w, h) {
-      [canvas, bgCanvas, freezeCanvas, personCanvas].forEach(c => { c.width = w; c.height = h; });
+    function getActiveCam() {
+      return cameras.find(c => c.id === activeCamId) || cameras[0] || null;
     }
 
-    function startEngineLoop() {
-      if (engineRunning) return;
-      engineRunning = true;
-      initMediaPipe();
-      requestAnimationFrame(mainLoop);
-      aiInferenceLoop();
+    function syncAngleUI() {
+      const cam = getActiveCam();
+      if (!cam) return;
+      document.getElementById('rotVal').textContent = cam.rotation + '°';
+      document.getElementById('zoomVal').textContent = cam.zoom.toFixed(1) + 'x';
+      document.getElementById('mirrorActiveBtn').classList.toggle('active', cam.mirror);
+    }
+
+    // Per-Camera Angle Controls (Rotate, Mirror, Zoom)
+    function rotateActiveCam() {
+      const cam = getActiveCam();
+      if (!cam) return toast('No active camera');
+      cam.rotation = (cam.rotation + 90) % 360;
+      syncAngleUI(); renderCamList();
+    }
+
+    function mirrorActiveCam() {
+      const cam = getActiveCam();
+      if (!cam) return toast('No active camera');
+      cam.mirror = !cam.mirror;
+      syncAngleUI();
+    }
+
+    function cycleZoom() {
+      const cam = getActiveCam();
+      if (!cam) return toast('No active camera');
+      const steps = [1.0, 1.2, 1.5, 2.0];
+      const next = steps[(steps.indexOf(cam.zoom) + 1) % steps.length];
+      cam.zoom = next;
+      syncAngleUI(); renderCamList();
     }
 
     // Start Local Camera
-    async function startLocalCamera() {
+    async function startLocalCam() {
+      if (cameras.some(c => c.isLocal)) return toast('Local camera already added');
       try {
-        if (localStream) localStream.getTracks().forEach(t => t.stop());
-        localStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false
         });
-        rawVideo.srcObject = localStream;
-        await rawVideo.play();
-        syncBuffers(canvas.width, canvas.height);
-        document.getElementById('startOverlay').classList.add('hidden');
-        setStatus('LIVE', 'live');
-        showToast('Local Camera Started');
-        startEngineLoop();
+        const v = document.getElementById('localVideo');
+        v.srcObject = stream;
+        await v.play();
+        registerCamera({ id: 'local', name: 'Local Camera', video: v, stream, rotation: 0, zoom: 1.0, mirror: true, isLocal: true });
+        syncAngleUI();
+        toast('Local Camera Connected');
       } catch (e) {
-        showToast('No webcam found! Use "PC Mode (QR)" instead.');
+        toast('No local webcam found — use "Connect Phones (QR)"');
       }
     }
 
-    // Start PC Mode (No Webcam Needed — Uses Phone via QR)
-    function startPcQrMode() {
-      syncBuffers(canvas.width, canvas.height);
+    function startQrHub() {
       document.getElementById('startOverlay').classList.add('hidden');
-      setStatus('WAITING QR', 'ai');
-      startEngineLoop();
-      switchTab('multicam');
-      startMultiCamHost();
+      startEngine();
+      initPeerHost();
     }
 
-    // Init MediaPipe
-    function initMediaPipe() {
-      if (!handsModel && window.Hands) {
-        handsModel = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
-        handsModel.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
-        handsModel.onResults(onHandResults);
+    // Multi-Phone PeerJS Host
+    function initPeerHost() {
+      if (hostPeer && !hostPeer.destroyed) {
+        document.getElementById('qrWrap').classList.add('show');
+        return;
       }
+      const roomId = 'mc4-' + Math.random().toString(36).substring(2, 9);
+      hostPeer = new Peer(roomId, PEER_CONFIG);
+      document.getElementById('qrWrap').classList.add('show');
+      document.getElementById('qrHint').textContent = 'Creating private studio room...';
+
+      hostPeer.on('open', (id) => {
+        roomUrl = `${window.location.origin}${window.location.pathname}?join=${id}`;
+        const qrEl = document.getElementById('qrcode');
+        qrEl.innerHTML = '';
+        new QRCode(qrEl, { text: roomUrl, width: 168, height: 168 });
+        document.getElementById('qrHint').textContent = 'Scan with 1 to 4 phones to add live cameras.';
+      });
+
+      hostPeer.on('call', (call) => {
+        if (cameras.length >= 4) { call.close(); return; }
+        call.answer();
+        call.on('stream', (stream) => {
+          // Prevent duplicate registration for same call
+          if (cameras.some(c => c.id === call.peer)) return;
+          phoneCounter++;
+          const v = document.createElement('video');
+          v.className = 'hidden'; v.autoplay = true; v.playsInline = true; v.muted = true;
+          v.srcObject = stream;
+          document.body.appendChild(v);
+          v.play();
+
+          registerCamera({
+            id: call.peer,
+            name: `Phone Cam ${phoneCounter}`,
+            video: v,
+            stream,
+            rotation: 0,
+            zoom: 1.0,
+            mirror: false,
+            isLocal: false
+          });
+          syncAngleUI();
+          toast(`Phone Cam ${phoneCounter} Connected!`);
+        });
+      });
+    }
+
+    function copyRoomLink() {
+      if (!roomUrl) return;
+      navigator.clipboard.writeText(roomUrl);
+      toast('Wireless camera link copied');
+    }
+
+    // ==================================================
+    // STUDIO AI, LIGHTING & MEETING TOOLS
+    // ==================================================
+    function initSegmentation() {
       if (!segModel && window.SelfieSegmentation) {
-        segModel = new SelfieSegmentation({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${f}` });
+        segModel = new SelfieSegmentation({
+          locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${f}`
+        });
         segModel.setOptions({ modelSelection: 1 });
         segModel.onResults(res => { latestMask = res.segmentationMask; });
       }
     }
 
-    async function aiInferenceLoop() {
-      const src = getPrimaryVideo();
-      if (src && !aiBusy) {
-        const needHands = snapAiEnabled || handArEnabled;
-        const needSeg = personVanished || hologramMode;
-        if (needHands || needSeg) {
-          aiBusy = true;
-          document.getElementById('aiStateBadge').textContent = 'AI Active';
-          try {
-            if (needHands && handsModel) await handsModel.send({ image: src });
-            if (needSeg && segModel) await segModel.send({ image: src });
-          } catch {}
-          aiBusy = false;
-        } else {
-          document.getElementById('aiStateBadge').textContent = 'AI Ready';
-        }
-      }
-      setTimeout(aiInferenceLoop, 50);
+    function setAiBg(mode) {
+      aiBgMode = mode;
+      if (mode !== 'off') initSegmentation();
+      ['Off', 'Blur', 'Studio'].forEach(k => document.getElementById('ai' + k + 'Btn').classList.remove('primary'));
+      const map = { off: 'aiOffBtn', blur: 'aiBlurBtn', dark: 'aiStudioBtn' };
+      document.getElementById(map[mode]).classList.add('primary');
+      toast('AI Background: ' + mode.toUpperCase());
     }
 
-    function onHandResults(results) {
-      latestHands = results.multiHandLandmarks || null;
-      if (!latestHands || latestHands.length === 0) { arObj.grabbing = false; return; }
-
-      const lm = latestHands[0];
-      const thumb = lm[4], index = lm[8], middle = lm[12];
-      const mirrorFlag = (getPrimaryVideo() === rawVideo) ? isMirrored : false;
-
-      // Finger Snap Detection
-      if (snapAiEnabled) {
-        const dist = Math.hypot(thumb.x - middle.x, thumb.y - middle.y);
-        const now = Date.now();
-        if (dist < 0.055) { snapPinchedAt = now; }
-        else if (dist > 0.11 && (now - snapPinchedAt < 400) && (now - lastSnapTrigger > 1500)) {
-          lastSnapTrigger = now; snapPinchedAt = 0;
-          if (hasEmptyBg) { togglePersonVanish(); showToast('SNAP DETECTED!'); }
-          else showToast('Snap detected! Save Empty Room first.');
-        }
-      }
-
-      // AR Photo Pinch & Drag
-      if (handArEnabled) {
-        const pinch = Math.hypot(thumb.x - index.x, thumb.y - index.y);
-        const fx = mirrorFlag ? (1 - index.x) : index.x;
-        const fy = index.y;
-        if (pinch < 0.075) {
-          arObj.grabbing = true;
-          arObj.x += (fx - arObj.x) * 0.45;
-          arObj.y += (fy - arObj.y) * 0.45;
-        } else { arObj.grabbing = false; }
-      }
+    function updateColor() {
+      colorCfg.bright = document.getElementById('slBright').value;
+      colorCfg.contrast = document.getElementById('slContrast').value;
+      colorCfg.sat = document.getElementById('slSat').value;
+      document.getElementById('valBright').textContent = colorCfg.bright + '%';
+      document.getElementById('valContrast').textContent = colorCfg.contrast + '%';
+      document.getElementById('valSat').textContent = colorCfg.sat + '%';
     }
 
-    // Controls
-    function captureEmptyBg() {
-      const src = getPrimaryVideo();
-      if (!src) return showToast('Connect a camera first');
-      const box = document.getElementById('countdownBox');
-      const num = document.getElementById('cdNum');
-      box.classList.add('show');
-      let c = 3; num.textContent = c;
-      const t = setInterval(() => {
-        c--;
-        if (c <= 0) {
-          clearInterval(t); box.classList.remove('show');
-          drawCover(bgCtx, src, 0, 0, canvas.width, canvas.height, src === rawVideo && isMirrored);
-          hasEmptyBg = true;
-          document.getElementById('manualVanishBtn').disabled = false;
-          showToast('Empty Room Saved!');
-        } else num.textContent = c;
-      }, 1000);
-    }
-
-    function toggleSnapAI() {
-      snapAiEnabled = !snapAiEnabled;
-      document.getElementById('snapAiBtn').innerHTML = `<i class="fa-solid fa-hand-sparkles"></i> 2. Snap AI: ${snapAiEnabled ? 'ON' : 'OFF'}`;
-      showToast(snapAiEnabled ? 'Snap thumb + middle finger to vanish!' : 'Snap AI OFF');
-    }
-
-    function togglePersonVanish() {
-      if (!hasEmptyBg) return showToast('Save Empty Room first!');
-      personVanished = !personVanished;
-      hologramMode = false;
-      document.getElementById('holoBtn').classList.remove('active');
-      document.getElementById('manualVanishBtn').classList.toggle('purple', personVanished);
-      if (personVanished) {
-        dustParticles = Array.from({ length: 90 }, () => ({
-          x: canvas.width * (0.3 + Math.random() * 0.4),
-          y: canvas.height * (0.15 + Math.random() * 0.75),
-          vx: 2 + Math.random() * 6, vy: -2 - Math.random() * 4, r: 2 + Math.random() * 5, a: 1
-        }));
-        setStatus('VANISHED', 'ai');
-      } else setStatus('LIVE', 'live');
-    }
-
-    function toggleHologram() {
-      hologramMode = !hologramMode; personVanished = false;
-      document.getElementById('holoBtn').classList.toggle('active', hologramMode);
-      setStatus(hologramMode ? 'HOLOGRAM' : 'LIVE', hologramMode ? 'ai' : 'live');
-    }
-
-    function toggleHandAR() {
-      handArEnabled = !handArEnabled;
-      document.getElementById('handArBtn').innerHTML = `<i class="fa-solid fa-hand"></i> AR Hand: ${handArEnabled ? 'ON' : 'OFF'}`;
-      showToast(handArEnabled ? 'Pinch Thumb + Index finger to move photo!' : 'AR Hand OFF');
-    }
-
-    function toggleSkeleton() {
-      showHandLasers = !showHandLasers;
-      document.getElementById('skeletonBtn').innerHTML = `<i class="fa-solid fa-diagram-project"></i> Hand Dots: ${showHandLasers ? 'ON' : 'OFF'}`;
-    }
-
-    function resetArPos() { arObj.x = 0.5; arObj.y = 0.45; }
-
-    document.getElementById('arPhotoInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        arImg.onload = () => { arImgLoaded = true; showToast('Photo loaded with original ratio!'); };
-        arImg.src = ev.target.result;
+    function applyPreset(p) {
+      const presets = {
+        natural:  [100, 100, 100],
+        crisp:    [106, 114, 108],
+        lowlight: [128, 108, 104],
+        cinema:   [98, 116, 122]
       };
-      reader.readAsDataURL(file);
+      const [b, c, s] = presets[p];
+      document.getElementById('slBright').value = b;
+      document.getElementById('slContrast').value = c;
+      document.getElementById('slSat').value = s;
+      updateColor();
+    }
+
+    function toggleFreeze() {
+      if (!isFrozen) {
+        freezeCtx.drawImage(canvas, 0, 0);
+      }
+      isFrozen = !isFrozen;
+      document.getElementById('freezeQuickBtn').classList.toggle('active', isFrozen);
+      setStatus(isFrozen ? 'FROZEN' : 'LIVE', isFrozen ? 'rec' : 'live');
+    }
+
+    function toggleShield() {
+      isShield = !isShield;
+      document.getElementById('shieldQuickBtn').classList.toggle('active', isShield);
+      setStatus(isShield ? 'SHIELDED' : 'LIVE', isShield ? 'rec' : 'live');
+    }
+
+    // Secret Teleprompter
+    function toggleTeleprompter() {
+      tpVisible = !tpVisible;
+      document.getElementById('teleprompterOverlay').classList.toggle('show', tpVisible);
+      document.getElementById('tpToggleBtn').textContent = tpVisible ? 'ON' : 'OFF';
+      document.getElementById('tpToggleBtn').classList.toggle('active', tpVisible);
+      document.getElementById('teleprompterDisplay').textContent = document.getElementById('tpScript').value;
+    }
+
+    document.getElementById('tpScript').addEventListener('input', (e) => {
+      document.getElementById('teleprompterDisplay').textContent = e.target.value;
     });
 
-    function toggleQuickMode(m) {
-      const src = getPrimaryVideo();
-      if (!src) return showToast('Connect a camera first');
-      if (quickMode === m) quickMode = 'normal';
-      else {
-        if (m === 'freeze') drawCover(freezeCtx, src, 0, 0, canvas.width, canvas.height, src === rawVideo && isMirrored);
-        quickMode = m;
-      }
-      document.getElementById('freezeBtn').classList.toggle('active', quickMode === 'freeze');
-      document.getElementById('lagBtn').classList.toggle('active', quickMode === 'lag');
+    function toggleTpScroll() {
+      if (!tpVisible) toggleTeleprompter();
+      tpScrolling = !tpScrolling;
+      document.getElementById('tpPlayBtn').innerHTML = tpScrolling
+        ? '<i class="fa-solid fa-pause"></i> Pause'
+        : '<i class="fa-solid fa-play"></i> Start Scroll';
     }
 
-    function resetAll() {
-      quickMode = 'normal'; personVanished = false; hologramMode = false;
-      document.getElementById('freezeBtn').classList.remove('active');
-      document.getElementById('lagBtn').classList.remove('active');
-      document.getElementById('holoBtn').classList.remove('active');
-      setStatus('LIVE', 'live');
+    function resetTpScroll() {
+      tpOffset = 0;
+      document.getElementById('teleprompterDisplay').style.transform = `translateY(0px)`;
     }
 
-    // ==========================================
-    // PRIVATE QR MULTI-CAM (Unique Locked Room)
-    // ==========================================
-    function startMultiCamHost() {
-      if (window.location.protocol === 'file:') {
-        showToast('Upload to Cloudflare Pages first! Local file QR cannot open on phone.');
-      }
-      if (hostPeer) hostPeer.destroy();
-
-      // Generate Private Random Room ID
-      const randId = 'mc-' + Math.random().toString(36).substring(2, 10) + '-' + Date.now().toString(36);
-      hostPeer = new Peer(randId, PEER_CONFIG);
-
-      document.getElementById('qrContainer').classList.add('show');
-      document.getElementById('qrStatusText').textContent = 'Creating private room...';
-
-      hostPeer.on('open', (id) => {
-        currentJoinUrl = `${window.location.origin}${window.location.pathname}?join=${id}`;
-        const qrEl = document.getElementById('qrcode');
-        qrEl.innerHTML = '';
-        new QRCode(qrEl, { text: currentJoinUrl, width: 175, height: 175 });
-        document.getElementById('qrStatusText').textContent = 'Private Room Ready — Scan with your phone!';
-        document.getElementById('copyLinkBtn').disabled = false;
-      });
-
-      hostPeer.on('call', (call) => {
-        // Lock room to ONLY 1 phone at a time so nobody else can enter
-        if (remoteConnected) { call.close(); return; }
-        currentCall = call;
-        call.answer();
-        call.on('stream', (stream) => {
-          remoteVideo.srcObject = stream;
-          remoteVideo.play();
-          remoteConnected = true;
-          document.getElementById('layoutBtn').disabled = false;
-          document.getElementById('disconnectBtn').disabled = false;
-          document.getElementById('qrStatusText').textContent = 'Phone Connected Live! (Room Locked)';
-          setStatus('PHONE LIVE', 'live');
-          showToast('Phone Camera Connected!');
-        });
-        call.on('close', () => disconnectPhone());
-      });
+    function toggleLowerThird() {
+      showLowerThird = !showLowerThird;
+      document.getElementById('ltToggleBtn').textContent = showLowerThird ? 'ON' : 'OFF';
+      document.getElementById('ltToggleBtn').classList.toggle('active', showLowerThird);
     }
 
-    function copyJoinLink() {
-      if (!currentJoinUrl) return;
-      navigator.clipboard.writeText(currentJoinUrl);
-      showToast('Private link copied!');
-    }
-
-    function disconnectPhone() {
-      if (currentCall) currentCall.close();
-      remoteConnected = false;
-      remoteVideo.srcObject = null;
-      document.getElementById('disconnectBtn').disabled = true;
-      document.getElementById('qrStatusText').textContent = 'Disconnected. Scan QR to reconnect.';
-      setStatus(localStream ? 'LIVE' : 'WAITING QR', localStream ? 'live' : 'ai');
-    }
-
-    function cycleMultiLayout() {
-      multiLayout = multiLayout === 'pip' ? 'split' : 'pip';
-      document.getElementById('layoutBtn').innerHTML = `<i class="fa-solid fa-table-columns"></i> Layout: ${multiLayout.toUpperCase()}`;
-    }
-
-    // ==========================================
-    // RECORDER (720p / 1080p / 4K)
-    // ==========================================
-    function setResolution(w, h, label) {
-      if (isRecording) return showToast('Stop recording first');
-      syncBuffers(w, h);
-      ['720', '1080', '4k'].forEach(k => document.getElementById('res' + k).classList.remove('active'));
-      document.getElementById('res' + (label === '4K' ? '4k' : label.replace('p', ''))).classList.add('active');
-      showToast(`Output set to ${label} (${w}x${h})`);
-    }
-
+    // Recorder
     function toggleRecording() {
-      if (!getPrimaryVideo()) return showToast('Connect a camera first');
+      if (cameras.length === 0) return toast('Connect a camera first');
       const btn = document.getElementById('recBtn');
       if (!isRecording) {
-        recordedChunks = [];
+        recChunks = [];
+        const bps = parseInt(document.getElementById('slBitrate').value, 10) * 1000000;
         const stream = canvas.captureStream(30);
         const opts = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-          ? { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 14000000 }
-          : { videoBitsPerSecond: 10000000 };
-        mediaRecorder = new MediaRecorder(stream, opts);
-        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
-        mediaRecorder.onstop = () => {
-          const blob = new Blob(recordedChunks, { type: 'video/webm' });
+          ? { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: bps }
+          : { videoBitsPerSecond: bps };
+        recorder = new MediaRecorder(stream, opts);
+        recorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+        recorder.onstop = () => {
+          const blob = new Blob(recChunks, { type: 'video/webm' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `MagicCam_${canvas.width}x${canvas.height}_${Date.now()}.webm`;
+          a.download = `MagicCam_Studio_${canvas.width}x${canvas.height}_${Date.now()}.webm`;
           a.click();
-          showToast('Video Saved!');
+          toast('Recording saved to Downloads');
         };
-        mediaRecorder.start();
+        recorder.start();
         isRecording = true;
         btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop & Save';
-        setStatus('REC', 'rec');
+        setStatus('RECORDING', 'rec');
       } else {
-        mediaRecorder.stop();
+        recorder.stop();
         isRecording = false;
         btn.innerHTML = '<i class="fa-solid fa-circle-dot"></i> Start Recording';
         setStatus('LIVE', 'live');
       }
     }
 
-    // ==========================================
-    // MAIN RENDER LOOP (ZERO DISTORTION)
-    // ==========================================
-    function mainLoop(ts) {
-      const w = canvas.width, h = canvas.height;
-      const primary = getPrimaryVideo();
-      const mirrorPrimary = (primary === rawVideo) ? isMirrored : false;
+    // ==================================================
+    // ZERO-DISTORTION CAMERA RENDERER (WITH ROTATION & ZOOM)
+    // ==================================================
+    function drawCamBox(targetCtx, cam, dx, dy, dw, dh) {
+      const v = cam.video;
+      if (!v || v.readyState < 2 || !v.videoWidth) return;
 
-      if (!primary) {
-        ctx.fillStyle = '#070a12';
+      const rotRad = (cam.rotation * Math.PI) / 180;
+      const isRotated90 = cam.rotation === 90 || cam.rotation === 270;
+      const effW = isRotated90 ? v.videoHeight : v.videoWidth;
+      const effH = isRotated90 ? v.videoWidth : v.videoHeight;
+
+      const scale = Math.max(dw / effW, dh / effH) * cam.zoom;
+      const drawW = v.videoWidth * scale;
+      const drawH = v.videoHeight * scale;
+
+      targetCtx.save();
+      targetCtx.beginPath();
+      targetCtx.rect(dx, dy, dw, dh);
+      targetCtx.clip();
+
+      targetCtx.translate(dx + dw / 2, dy + dh / 2);
+      if (cam.mirror) targetCtx.scale(-1, 1);
+      targetCtx.rotate(rotRad);
+      targetCtx.drawImage(v, -drawW / 2, -drawH / 2, drawW, drawH);
+      targetCtx.restore();
+    }
+
+    // ==================================================
+    // MAIN RENDER & AI LOOPS
+    // ==================================================
+    function startEngine() {
+      if (engineStarted) return;
+      engineStarted = true;
+      requestAnimationFrame(renderFrame);
+      aiLoop();
+    }
+
+    async function aiLoop() {
+      const primary = getActiveCam();
+      if (aiBgMode !== 'off' && segModel && primary && primary.video.readyState >= 2 && !aiBusy) {
+        aiBusy = true;
+        try { await segModel.send({ image: primary.video }); } catch {}
+        aiBusy = false;
+      }
+      setTimeout(aiLoop, 45);
+    }
+
+    function renderFrame() {
+      const w = canvas.width, h = canvas.height;
+
+      // Scroll teleprompter smoothly
+      if (tpVisible && tpScrolling) {
+        tpOffset += parseFloat(document.getElementById('tpSpeed').value) * 0.35;
+        document.getElementById('teleprompterDisplay').style.transform = `translateY(-${tpOffset}px)`;
+      }
+
+      if (isShield) {
+        ctx.fillStyle = '#09090b';
         ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = `600 ${Math.floor(w * 0.022)}px Inter, sans-serif`;
+        ctx.fillStyle = '#52525b';
+        ctx.font = `600 ${Math.floor(w * 0.022)}px "Plus Jakarta Sans", sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText('Waiting for Phone Camera... Scan QR Code in "Phone QR" tab', w / 2, h / 2);
-        requestAnimationFrame(mainLoop);
+        ctx.fillText('CAMERA PAUSED · PRIVACY SHIELD ACTIVE', w / 2, h / 2);
+        requestAnimationFrame(renderFrame);
         return;
       }
 
-      // 1. Primary Camera Layer
-      if (quickMode === 'freeze') {
+      if (isFrozen) {
         ctx.drawImage(freezeCanvas, 0, 0, w, h);
-      } else if (quickMode === 'lag') {
-        if (ts - lastLagTime > 650) {
-          drawCover(freezeCtx, primary, 0, 0, w, h, mirrorPrimary);
-          lastLagTime = ts;
-        }
-        ctx.drawImage(freezeCanvas, 0, 0, w, h);
-      } else if (personVanished && hasEmptyBg && latestMask) {
-        ctx.drawImage(bgCanvas, 0, 0, w, h);
-        dustParticles.forEach(p => {
-          if (p.a <= 0.02) return;
-          p.x += p.vx; p.y += p.vy; p.a -= 0.025;
-          ctx.fillStyle = `rgba(168, 85, 247, ${p.a})`;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-        });
-      } else if (hologramMode && latestMask) {
-        ctx.fillStyle = '#040914';
-        ctx.fillRect(0, 0, w, h);
-        personCtx.clearRect(0, 0, w, h);
-        drawCover(personCtx, latestMask, 0, 0, w, h, mirrorPrimary);
-        personCtx.globalCompositeOperation = 'source-in';
-        drawCover(personCtx, primary, 0, 0, w, h, mirrorPrimary);
-        personCtx.globalCompositeOperation = 'source-over';
-
-        ctx.save();
-        ctx.filter = 'hue-rotate(175deg) saturate(2.3) brightness(1.15)';
-        ctx.globalAlpha = 0.85;
-        ctx.drawImage(personCanvas, 0, 0, w, h);
-        ctx.restore();
-
-        ctx.fillStyle = 'rgba(6, 182, 212, 0.14)';
-        for (let y = (ts * 0.05) % 10; y < h; y += 10) ctx.fillRect(0, y, w, 2);
-      } else {
-        drawCover(ctx, primary, 0, 0, w, h, mirrorPrimary);
+        requestAnimationFrame(renderFrame);
+        return;
       }
 
-      // 2. Second Camera Layer (Only if BOTH Local + Remote are active)
-      if (localStream && remoteConnected && remoteVideo.readyState >= 2) {
-        if (multiLayout === 'pip') {
-          const pw = w * 0.28, ph = pw * (9 / 16);
-          const px = w - pw - 24, py = 24;
+      ctx.fillStyle = '#050507';
+      ctx.fillRect(0, 0, w, h);
+
+      const primary = getActiveCam();
+      if (!primary) {
+        ctx.fillStyle = '#52525b';
+        ctx.font = `500 ${Math.floor(w * 0.02)}px "Plus Jakarta Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('Waiting for camera input... Scan QR code in Cameras tab', w / 2, h / 2);
+        requestAnimationFrame(renderFrame);
+        return;
+      }
+
+      // Apply Studio Color Grading
+      ctx.save();
+      ctx.filter = `brightness(${colorCfg.bright}%) contrast(${colorCfg.contrast}%) saturate(${colorCfg.sat}%)`;
+
+      const others = cameras.filter(c => c.id !== primary.id);
+
+      // 1. Draw Primary (With optional AI Background)
+      if (aiBgMode !== 'off' && latestMask && currentLayout === 'single') {
+        if (aiBgMode === 'blur') {
           ctx.save();
-          ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14); ctx.stroke(); ctx.clip();
-          drawCover(ctx, remoteVideo, px, py, pw, ph, false);
+          ctx.filter = `blur(18px) brightness(${colorCfg.bright}%)`;
+          drawCamBox(ctx, primary, 0, 0, w, h);
           ctx.restore();
         } else {
-          drawCover(ctx, remoteVideo, w / 2, 0, w / 2, h, false);
-          ctx.fillStyle = '#06b6d4'; ctx.fillRect(w / 2 - 2, 0, 4, h);
+          const grad = ctx.createRadialGradient(w/2, h/2, 50, w/2, h/2, w*0.7);
+          grad.addColorStop(0, '#1e1e26'); grad.addColorStop(1, '#09090b');
+          ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+        }
+
+        // Cut out person cleanly
+        personCtx.clearRect(0, 0, w, h);
+        drawCamBox(personCtx, { ...primary, video: latestMask }, 0, 0, w, h);
+        personCtx.globalCompositeOperation = 'source-in';
+        drawCamBox(personCtx, primary, 0, 0, w, h);
+        personCtx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(personCanvas, 0, 0, w, h);
+      } else if (currentLayout === 'split' && others.length > 0) {
+        drawCamBox(ctx, primary, 0, 0, w / 2, h);
+        drawCamBox(ctx, others[0], w / 2, 0, w / 2, h);
+        ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        ctx.fillRect(w / 2 - 1, 0, 2, h);
+      } else if (currentLayout === 'grid' && cameras.length >= 2) {
+        const list = [primary, ...others].slice(0, 4);
+        const halfW = w / 2, halfH = h / 2;
+        if (list[0]) drawCamBox(ctx, list[0], 0, 0, halfW, halfH);
+        if (list[1]) drawCamBox(ctx, list[1], halfW, 0, halfW, halfH);
+        if (list[2]) drawCamBox(ctx, list[2], 0, halfH, halfW, halfH);
+        if (list[3]) drawCamBox(ctx, list[3], halfW, halfH, halfW, halfH);
+      } else {
+        drawCamBox(ctx, primary, 0, 0, w, h);
+        // Picture-in-Picture overlay
+        if (currentLayout === 'pip' && others.length > 0) {
+          const pw = w * 0.28, ph = h * 0.28;
+          const px = w - pw - 24, py = h - ph - 24;
+          ctx.save();
+          ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12); ctx.clip();
+          drawCamBox(ctx, others[0], px, py, pw, ph);
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12); ctx.stroke();
         }
       }
+      ctx.restore();
 
-      // 3. AR Photo Layer (Exact Natural Aspect Ratio — Never Stretches!)
-      if (handArEnabled) {
-        const cx = arObj.x * w, cy = arObj.y * h;
-        let boxW = w * 0.26, boxH = boxW * 0.65;
-        if (arImgLoaded && arImg.naturalWidth && arImg.naturalHeight) {
-          const ratio = arImg.naturalWidth / arImg.naturalHeight;
-          boxH = boxW / ratio;
-          if (boxH > h * 0.55) { boxH = h * 0.55; boxW = boxH * ratio; }
-        }
+      // 2. Broadcast Lower-Third Name Tag
+      if (showLowerThird) {
+        const name = document.getElementById('ltName').value || 'Speaker';
+        const role = document.getElementById('ltRole').value || '';
+        const pad = Math.floor(w * 0.025);
+        const boxH = Math.floor(h * 0.11);
+        const boxW = Math.min(w * 0.45, Math.max(280, name.length * 16 + 80));
+        const bx = pad, by = h - boxH - pad;
 
         ctx.save();
-        ctx.shadowColor = arObj.grabbing ? '#06b6d4' : '#a855f7';
-        ctx.shadowBlur = arObj.grabbing ? 28 : 12;
-        ctx.strokeStyle = arObj.grabbing ? '#06b6d4' : 'rgba(255,255,255,0.6)';
-        ctx.lineWidth = arObj.grabbing ? 5 : 2;
-        ctx.beginPath(); ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 14);
-        ctx.stroke(); ctx.clip();
+        ctx.fillStyle = 'rgba(9, 9, 11, 0.84)';
+        ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 10); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(bx, by + 10, 4, boxH - 20);
 
-        if (arImgLoaded) {
-          ctx.drawImage(arImg, cx - boxW / 2, cy - boxH / 2, boxW, boxH);
-        } else {
-          const g = ctx.createLinearGradient(cx - boxW/2, cy - boxH/2, cx + boxW/2, cy + boxH/2);
-          g.addColorStop(0, 'rgba(6, 182, 212, 0.88)'); g.addColorStop(1, 'rgba(168, 85, 247, 0.88)');
-          ctx.fillStyle = g; ctx.fillRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
-          ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.floor(w * 0.02)}px Inter, sans-serif`; ctx.textAlign = 'center';
-          ctx.fillText('AR HOLOGRAM CARD', cx, cy - 6);
-          ctx.font = `500 ${Math.floor(w * 0.012)}px Inter, sans-serif`;
-          ctx.fillText(arObj.grabbing ? 'GRABBED!' : 'PINCH FINGERS TO MOVE', cx, cy + 18);
-        }
+        ctx.fillStyle = '#fafafa';
+        ctx.font = `700 ${Math.floor(boxH * 0.34)}px "Plus Jakarta Sans", sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(name, bx + 18, by + boxH * 0.45);
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = `500 ${Math.floor(boxH * 0.23)}px "JetBrains Mono", monospace`;
+        ctx.fillText(role, bx + 18, by + boxH * 0.78);
         ctx.restore();
       }
 
-      // 4. Hand Tracking Dots
-      if ((handArEnabled || snapAiEnabled) && showHandLasers && latestHands && latestHands.length > 0) {
-        const lm = latestHands[0];
-        ctx.save();
-        [4, 8, 12].forEach(i => {
-          const px = (mirrorPrimary ? 1 - lm[i].x : lm[i].x) * w;
-          const py = lm[i].y * h;
-          ctx.fillStyle = '#06b6d4'; ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-        });
-        ctx.restore();
-      }
-
-      requestAnimationFrame(mainLoop);
+      requestAnimationFrame(renderFrame);
     }
-
-    // Event Listeners
-    document.getElementById('startLocalBtn').addEventListener('click', startLocalCamera);
-    document.getElementById('startPcQrBtn').addEventListener('click', startPcQrMode);
-    document.getElementById('flipCamBtn').addEventListener('click', () => {
-      if (!localStream) return showToast('Flip is on your phone screen in QR mode');
-      facingMode = facingMode === 'user' ? 'environment' : 'user';
-      isMirrored = facingMode === 'user';
-      document.getElementById('mirrorBtn').classList.toggle('on', isMirrored);
-      startLocalCamera();
-    });
-    document.getElementById('mirrorBtn').addEventListener('click', () => {
-      isMirrored = !isMirrored;
-      document.getElementById('mirrorBtn').classList.toggle('on', isMirrored);
-    });
   </script>
 </body>
 </html>
