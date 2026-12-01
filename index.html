@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MagicCam — Thanos Snap Vanish Engine</title>
+  <title>MagicCam AI Studio — V8 Master OBS & Wireless Engine</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
-  <!-- Local AI Person Segmentation + Wireless Phone QR (PeerJS) -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
@@ -18,18 +18,18 @@
     :root {
       --bg: #030407;
       --glass: rgba(255, 255, 255, 0.08);
-      --glass-deep: rgba(14, 16, 24, 0.64);
+      --glass-deep: rgba(13, 15, 22, 0.66);
       --glass-border: rgba(255, 255, 255, 0.18);
-      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 20px 55px rgba(0, 0, 0, 0.6);
+      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 22px 60px rgba(0, 0, 0, 0.62);
       --glass-pill: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 30px rgba(0, 0, 0, 0.45);
       --text: #ffffff;
       --muted: rgba(255, 255, 255, 0.64);
       --ink: #07080d;
-      --purple: #bf5af2;
-      --cyan: #64d2ff;
-      --green: #30d158;
       --red: #ff3b30;
-      --amber: #ffd60a;
+      --green: #30d158;
+      --yellow: #ffd60a;
+      --cyan: #64d2ff;
+      --purple: #bf5af2;
       --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       --mono: 'JetBrains Mono', monospace;
     }
@@ -42,43 +42,55 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* ================= FULLSCREEN MAIN STAGE ================= */
+    /* FULLSCREEN MAIN STAGE */
     .stage-root {
       position: fixed; inset: 0; width: 100vw; height: 100dvh;
       display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at 50% 35%, #131826 0%, #030407 80%);
+      background: radial-gradient(circle at 50% 30%, #141928 0%, #030407 80%);
       overflow: hidden;
+    }
+
+    .canvas-shell {
+      position: relative; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     canvas#outputCanvas {
       display: block; max-width: 100%; max-height: 100%;
-      width: 100%; height: 100%; object-fit: contain;
-      background: #000;
+      width: auto; height: auto; object-fit: contain;
+      background: #000; touch-action: none;
+      box-shadow: 0 32px 95px rgba(0, 0, 0, 0.88);
     }
+    canvas#outputCanvas.framed { border-radius: 20px; border: 1px solid var(--glass-border); }
 
-    video.hidden {
-      position: fixed; top: -9999px; left: -9999px;
-      width: 1px; height: 1px; opacity: 0; pointer-events: none;
-    }
+    video.hidden { position: fixed; top: -9999px; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
-    .edge-top, .edge-bottom {
-      position: fixed; left: 0; right: 0; pointer-events: none; z-index: 10; transition: opacity 0.25s;
+    /* VIRTUAL RING LIGHT */
+    .ring-light {
+      position: fixed; inset: 0; z-index: 45; pointer-events: none;
+      border: 22px solid rgba(255, 248, 235, 0.92);
+      box-shadow: inset 0 0 85px rgba(255, 245, 225, 0.72);
+      opacity: 0; transition: opacity 0.28s ease;
     }
-    .edge-top { top: 0; height: 90px; background: linear-gradient(to bottom, rgba(3,4,7,0.72), transparent); }
-    .edge-bottom { bottom: 0; height: 150px; background: linear-gradient(to top, rgba(3,4,7,0.88), transparent); }
+    .ring-light.on { opacity: 1; }
+
+    .edge-top, .edge-bottom { position: fixed; left: 0; right: 0; pointer-events: none; z-index: 12; transition: opacity 0.25s; }
+    .edge-top { top: 0; height: 86px; background: linear-gradient(to bottom, rgba(3,4,7,0.72), transparent); }
+    .edge-bottom { bottom: 0; height: 170px; background: linear-gradient(to top, rgba(3,4,7,0.9), transparent); }
     body.clean-view .hud-el { opacity: 0 !important; pointer-events: none !important; }
 
-    /* ================= FLOATING TOP GLASS BAR ================= */
+    /* TOP FLOATING PILL */
     .top-hud {
-      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 30;
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 32;
       display: flex; align-items: center; justify-content: space-between;
       pointer-events: none; transition: opacity 0.25s;
     }
 
     .glass-pill {
       pointer-events: auto;
-      display: inline-flex; align-items: center; gap: 10px;
-      padding: 8px 15px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 8px 14px; border-radius: 999px;
       background: var(--glass);
       backdrop-filter: blur(36px) saturate(210%);
       -webkit-backdrop-filter: blur(36px) saturate(210%);
@@ -88,130 +100,143 @@
 
     .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
     .dot.live { background: var(--green); box-shadow: 0 0 10px var(--green); }
-    .dot.vanish { background: var(--purple); box-shadow: 0 0 12px var(--purple); }
+    .dot.ai { background: var(--purple); box-shadow: 0 0 11px var(--purple); }
+    .dot.warn { background: var(--yellow); box-shadow: 0 0 10px var(--yellow); }
     .dot.rec { background: var(--red); box-shadow: 0 0 10px var(--red); animation: pulse 1s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
-    .brand { font-weight: 700; font-size: 13px; letter-spacing: -0.2px; }
+    .brand-name { font-weight: 700; font-size: 13px; letter-spacing: -0.2px; }
     .mono { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
 
-    .top-right { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+    .top-actions { display: flex; align-items: center; gap: 7px; pointer-events: auto; }
 
-    /* Dual-Mic Live Status Pill */
-    .mic-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 7px 13px; border-radius: 999px;
-      background: var(--glass); backdrop-filter: blur(34px);
+    .mic-status {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+      background: var(--glass); backdrop-filter: blur(32px);
       border: 1px solid var(--glass-border); box-shadow: var(--glass-pill);
-      font-family: var(--mono); font-size: 10.5px; font-weight: 600;
-      color: var(--muted);
+      font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--muted);
     }
-    .mic-pill.active { color: var(--green); border-color: rgba(48, 209, 88, 0.4); }
-    .mic-pill.muted { color: var(--red); border-color: rgba(255, 59, 48, 0.45); background: rgba(255, 59, 48, 0.14); }
+    .mic-status.live { color: var(--green); border-color: rgba(48, 209, 88, 0.4); }
+    .mic-status.muted { color: var(--red); border-color: rgba(255, 59, 48, 0.45); background: rgba(255, 59, 48, 0.14); }
 
     .circle-btn {
-      width: 38px; height: 38px; border-radius: 999px;
+      width: 36px; height: 36px; border-radius: 999px;
       background: var(--glass);
       backdrop-filter: blur(36px) saturate(210%);
       -webkit-backdrop-filter: blur(36px) saturate(210%);
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-pill);
-      color: #fff; font-size: 13.5px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; transition: 0.18s;
+      color: #fff; font-size: 13px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: 0.16s;
     }
     .circle-btn:hover { background: rgba(255, 255, 255, 0.18); }
     .circle-btn.active { background: #fff; color: var(--ink); border-color: #fff; }
+    .circle-btn.red { background: var(--red); color: #fff; border-color: var(--red); }
 
-    .restore-btn { position: fixed; top: 16px; right: 16px; z-index: 60; display: none; }
+    .restore-btn { position: fixed; top: 14px; right: 14px; z-index: 60; display: none; }
     body.clean-view .restore-btn { display: flex; }
 
-    /* ================= SNAP AUDIO METER + QUICK ACTION PILL ================= */
-    .snap-bar {
-      position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); z-index: 28;
-      display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+    /* OBS LIVE CAMERA CUT SWITCHER STRIP */
+    .switcher {
+      position: fixed; bottom: 134px; left: 50%; transform: translateX(-50%); z-index: 28;
+      display: none; align-items: center; gap: 5px; padding: 5px;
       max-width: calc(100vw - 24px); overflow-x: auto; border-radius: 999px;
-      background: var(--glass);
-      backdrop-filter: blur(36px) saturate(210%);
-      -webkit-backdrop-filter: blur(36px) saturate(210%);
-      border: 1px solid var(--glass-border);
-      box-shadow: var(--glass-pill);
+      background: var(--glass); backdrop-filter: blur(34px) saturate(210%);
+      border: 1px solid var(--glass-border); box-shadow: var(--glass-pill);
       transition: opacity 0.25s;
     }
-    .snap-bar::-webkit-scrollbar { display: none; }
+    .switcher.show { display: flex; }
+    .switcher::-webkit-scrollbar { display: none; }
 
-    .pill-btn {
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.07);
-      color: #fff; padding: 8px 14px; border-radius: 999px;
-      font-family: var(--font); font-size: 11.5px; font-weight: 600;
-      white-space: nowrap; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 7px; transition: 0.16s;
+    .cut-chip {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.07); color: #fff;
+      padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: 0.15s;
     }
-    .pill-btn:hover { background: rgba(255, 255, 255, 0.16); }
-    .pill-btn.primary { background: #fff; color: var(--ink); border-color: #fff; }
-    .pill-btn.purple { background: var(--purple); border-color: var(--purple); color: #fff; box-shadow: 0 0 18px rgba(191, 90, 242, 0.5); }
-    .pill-btn.green { background: var(--green); border-color: var(--green); color: #05070a; }
-    .pill-btn.red { background: var(--red); border-color: var(--red); color: #fff; }
+    .cut-chip:hover { background: rgba(255, 255, 255, 0.16); }
+    .cut-chip.active { background: #fff; color: var(--ink); border-color: #fff; }
+    .cut-chip .pip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
 
-    /* Live Snap Spike Meter inside Snap Bar */
-    .meter-wrap {
-      display: flex; align-items: center; gap: 6px; padding: 0 8px;
+    /* HERO QUICK-TRICK BAR */
+    .quick-tricks {
+      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 29;
+      display: flex; align-items: center; gap: 6px; padding: 6px;
+      max-width: calc(100vw - 24px); overflow-x: auto; border-radius: 999px;
+      background: var(--glass); backdrop-filter: blur(34px) saturate(210%);
+      border: 1px solid var(--glass-border); box-shadow: var(--glass-pill);
+      transition: opacity 0.25s;
     }
-    .meter-track {
-      width: 68px; height: 6px; border-radius: 99px;
-      background: rgba(255, 255, 255, 0.12); overflow: hidden;
-    }
-    .meter-fill {
-      height: 100%; width: 0%; border-radius: 99px;
-      background: linear-gradient(90deg, var(--cyan), var(--purple));
-      transition: width 0.06s linear;
-    }
+    .quick-tricks::-webkit-scrollbar { display: none; }
 
-    /* ================= FLOATING CAPSULE DOCK (ICON-ONLY) ================= */
+    .trick-chip {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06); color: #fff;
+      padding: 7px 12px; border-radius: 999px; font-family: var(--font);
+      font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    .trick-chip:hover { background: rgba(255, 255, 255, 0.16); }
+    .trick-chip.on-purple { background: var(--purple); border-color: var(--purple); color: #fff; box-shadow: 0 0 16px rgba(191,90,242,0.5); }
+    .trick-chip.on-red { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 0 16px rgba(255,59,48,0.5); }
+    .trick-chip.on-white { background: #fff; border-color: #fff; color: var(--ink); }
+
+    /* FLOATING ICON-ONLY CAPSULE DOCK */
     .dock {
-      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 35;
-      display: flex; align-items: center; gap: 6px; padding: 7px; border-radius: 999px;
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 35;
+      display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px;
       background: var(--glass);
       backdrop-filter: blur(38px) saturate(210%);
       -webkit-backdrop-filter: blur(38px) saturate(210%);
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-rim);
       transition: opacity 0.25s;
+      max-width: calc(100vw - 16px); overflow-x: auto;
     }
+    .dock::-webkit-scrollbar { display: none; }
 
     .dock-btn {
-      width: 44px; height: 44px; border-radius: 999px; border: none;
+      width: 42px; height: 42px; flex-shrink: 0; border-radius: 999px; border: none;
       background: transparent; color: rgba(255, 255, 255, 0.82);
-      font-size: 16px; cursor: pointer; position: relative;
-      display: flex; align-items: center; justify-content: center; transition: 0.18s;
+      font-size: 15px; cursor: pointer; position: relative;
+      display: flex; align-items: center; justify-content: center; transition: 0.16s;
     }
-    .dock-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .dock-btn:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
     .dock-btn.active { background: #fff; color: var(--ink); }
-    .dock-btn.snap-hero { color: var(--purple); }
-    .dock-btn.snap-hero.active { background: var(--purple); color: #fff; box-shadow: 0 0 18px rgba(191, 90, 242, 0.55); }
+    .dock-btn.hero-btn { color: var(--purple); }
+    .dock-btn.hero-btn.active { background: var(--purple); color: #fff; box-shadow: 0 0 18px rgba(191, 90, 242, 0.55); }
     .dock-btn.rec-btn { color: var(--red); }
-    .dock-btn.rec-btn.recording { background: var(--red); color: #fff; box-shadow: 0 0 20px rgba(255, 59, 48, 0.6); }
+    .dock-btn.rec-btn.recording { background: var(--red); color: #fff; box-shadow: 0 0 18px rgba(255, 59, 48, 0.6); }
 
-    .dock-sep { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.18); margin: 0 2px; }
+    .dock-sep { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.18); margin: 0 2px; flex-shrink: 0; }
 
-    /* ================= FLOATING GLASS DRAWER ================= */
+    .badge-num {
+      position: absolute; top: 4px; right: 4px; min-width: 15px; height: 15px; padding: 0 4px;
+      border-radius: 99px; background: var(--red); color: #fff;
+      font-family: var(--mono); font-size: 9px; font-weight: 700;
+      display: none; align-items: center; justify-content: center;
+    }
+    .badge-num.show { display: flex; }
+
+    /* FLOATING GLASS DRAWER */
     .drawer {
-      position: fixed; right: 16px; top: 68px; bottom: 88px;
-      width: min(355px, calc(100vw - 32px)); z-index: 34;
+      position: fixed; right: 14px; top: 64px; bottom: 84px;
+      width: min(378px, calc(100vw - 28px)); z-index: 34;
       background: var(--glass-deep);
-      backdrop-filter: blur(42px) saturate(210%);
-      -webkit-backdrop-filter: blur(42px) saturate(210%);
+      backdrop-filter: blur(44px) saturate(210%);
+      -webkit-backdrop-filter: blur(44px) saturate(210%);
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-rim);
       border-radius: 26px;
       display: flex; flex-direction: column; overflow: hidden;
       transform: translateX(120%); opacity: 0; pointer-events: none;
-      transition: 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: 0.26s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .drawer.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
 
     .drawer-head {
-      padding: 16px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 15px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       display: flex; align-items: center; justify-content: space-between;
     }
     .drawer-head h3 { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
@@ -221,61 +246,148 @@
       display: flex; align-items: center; justify-content: center;
     }
 
-    .drawer-body { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 13px; }
-    .pane { display: none; flex-direction: column; gap: 13px; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .drawer-body::-webkit-scrollbar { width: 4px; }
+    .drawer-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 99px; }
+
+    .pane { display: none; flex-direction: column; gap: 12px; }
     .pane.active { display: flex; }
 
     .g-card {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.13);
-      border-radius: 18px; padding: 14px;
+      border-radius: 18px; padding: 13px;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
-    .g-card.hero {
+    .g-card.hero-card {
       background: linear-gradient(145deg, rgba(191, 90, 242, 0.16), rgba(100, 210, 255, 0.08));
       border-color: rgba(191, 90, 242, 0.38);
+    }
+    .g-card.remote-card {
+      background: linear-gradient(145deg, rgba(100, 210, 255, 0.14), rgba(48, 209, 88, 0.08));
+      border-color: rgba(100, 210, 255, 0.4);
     }
 
     .g-label {
       font-size: 10.5px; font-weight: 700; color: var(--muted);
       text-transform: uppercase; letter-spacing: 0.7px;
-      margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 9px; display: flex; align-items: center; justify-content: space-between;
     }
-    .g-hint { font-size: 11.5px; color: var(--muted); line-height: 1.48; margin-bottom: 11px; }
+    .g-hint { font-size: 11px; color: var(--muted); line-height: 1.45; margin-bottom: 10px; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+
     .g-btn {
-      height: 36px; padding: 0 12px; border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      height: 35px; padding: 0 9px; border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(255, 255, 255, 0.07);
-      color: #fff; font-family: var(--font); font-size: 11.5px; font-weight: 600;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-      transition: 0.15s;
+      color: #fff; font-family: var(--font); font-size: 11px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: 0.15s; white-space: nowrap;
     }
     .g-btn:hover { background: rgba(255, 255, 255, 0.16); }
     .g-btn.active, .g-btn.primary { background: #fff; color: var(--ink); border-color: #fff; }
     .g-btn.purple { background: var(--purple); color: #fff; border-color: var(--purple); }
+    .g-btn.cyan { background: var(--cyan); color: #05070c; border-color: var(--cyan); }
+    .g-btn.green { background: var(--green); color: #05070c; border-color: var(--green); }
+    .g-btn.red { background: var(--red); color: #fff; border-color: var(--red); }
+    .g-btn:disabled { opacity: 0.35; pointer-events: none; }
 
-    .slider-wrap { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+    .slider-wrap { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; }
     .slider-wrap:last-child { margin-bottom: 0; }
     .slider-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
     .slider-meta strong { font-family: var(--mono); color: #fff; }
     input[type="range"] { width: 100%; accent-color: #fff; cursor: pointer; }
 
-    .qr-frame {
-      background: #fff; padding: 10px; border-radius: 14px;
-      display: inline-flex; margin: 4px auto;
+    .g-input {
+      width: 100%; padding: 8px 11px; border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(0, 0, 0, 0.35);
+      color: #fff; font-family: var(--font); font-size: 12px; outline: none;
+      margin-bottom: 8px; user-select: text;
+    }
+    .g-input:focus { border-color: rgba(255, 255, 255, 0.45); }
+    textarea.g-input { min-height: 72px; resize: vertical; line-height: 1.45; }
+
+    .cam-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 11px; border-radius: 13px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 7px; cursor: pointer;
+    }
+    .cam-row.active { border-color: #fff; background: rgba(255, 255, 255, 0.14); }
+    .cam-row strong { display: block; font-size: 12px; }
+    .cam-row span { font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+    .cam-del {
+      width: 26px; height: 26px; border-radius: 8px; border: none;
+      background: rgba(255, 59, 48, 0.18); color: var(--red); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
     }
 
-    /* ================= COUNTDOWN & FLASH ================= */
+    .qr-box {
+      display: none; flex-direction: column; align-items: center; gap: 9px;
+      margin-top: 10px; padding: 13px; border-radius: 15px;
+      background: rgba(0, 0, 0, 0.36); border: 1px dashed rgba(255, 255, 255, 0.24);
+    }
+    .qr-box.show { display: flex; }
+    .qr-frame { background: #fff; padding: 9px; border-radius: 13px; display: inline-flex; }
+
+    /* PTZ D-PAD */
+    .dpad {
+      display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 34px);
+      gap: 5px; justify-content: center; margin: 8px 0 10px;
+    }
+    .dpad button {
+      border-radius: 9px; border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08); color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 12px;
+    }
+    .dpad button:hover { background: rgba(255,255,255,0.2); }
+
+    /* EXPRESSION MEME UPLOAD ROW */
+    .meme-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.1); margin-bottom: 7px;
+    }
+    .meme-thumb {
+      width: 34px; height: 34px; border-radius: 8px; object-fit: cover;
+      background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: var(--muted); overflow: hidden; flex-shrink: 0;
+    }
+    .meme-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* METER */
+    .meter-track { width: 100%; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; margin-top: 6px; }
+    .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--purple)); transition: width 0.06s linear; }
+
+    /* TELEPROMPTER (HIDDEN FROM CANVAS/OUTPUT) */
+    .tp-box {
+      position: fixed; top: 66px; left: 50%; transform: translateX(-50%);
+      width: min(560px, calc(100vw - 36px)); height: 136px; z-index: 26;
+      background: rgba(8, 10, 16, 0.68); backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border); border-radius: 18px; padding: 15px 18px;
+      overflow: hidden; pointer-events: none; display: none;
+    }
+    .tp-box.show { display: block; }
+    .tp-badge {
+      position: absolute; top: 8px; right: 12px; font-family: var(--mono);
+      font-size: 9px; color: var(--green); background: rgba(48,209,88,0.16);
+      padding: 2px 8px; border-radius: 99px;
+    }
+    .tp-text { font-size: 18px; line-height: 1.55; font-weight: 500; white-space: pre-wrap; color: #fff; }
+
+    /* COUNTDOWN & SNAP FLASH */
     .countdown {
-      position: fixed; inset: 0; z-index: 70;
-      background: rgba(3, 4, 7, 0.65); backdrop-filter: blur(12px);
-      display: none; flex-direction: column; align-items: center; justify-content: center;
+      position: fixed; inset: 0; z-index: 70; background: rgba(3, 4, 7, 0.68);
+      backdrop-filter: blur(10px); display: none; flex-direction: column;
+      align-items: center; justify-content: center;
     }
     .countdown.show { display: flex; }
     .countdown h1 { font-size: 76px; font-weight: 700; }
-    .countdown span { font-size: 13px; background: rgba(255,255,255,0.14); padding: 7px 16px; border-radius: 99px; margin-top: 6px; }
+    .countdown span { font-size: 13px; background: rgba(255,255,255,0.15); padding: 7px 16px; border-radius: 99px; margin-top: 6px; }
 
     .snap-flash {
       position: fixed; inset: 0; z-index: 65; pointer-events: none;
@@ -284,7 +396,7 @@
     }
     .snap-flash.boom { opacity: 1; transition: opacity 0.04s linear; }
 
-    /* ================= SMART AUTO-SCAN WELCOME ================= */
+    /* SMART AUTO-HARDWARE WELCOME */
     .welcome {
       position: fixed; inset: 0; z-index: 50;
       background: radial-gradient(circle at 50% 25%, rgba(28, 34, 54, 0.88), rgba(3, 4, 7, 0.96));
@@ -292,251 +404,647 @@
       display: flex; align-items: center; justify-content: center; padding: 20px;
     }
     .welcome.hidden { display: none; }
-
     .welcome-card {
-      width: 100%; max-width: 430px;
+      width: 100%; max-width: 440px;
       background: var(--glass);
       backdrop-filter: blur(42px) saturate(210%);
       -webkit-backdrop-filter: blur(42px) saturate(210%);
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-rim);
-      border-radius: 28px; padding: 28px 24px; text-align: center;
+      border-radius: 28px; padding: 26px 22px; text-align: center;
     }
     .hw-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
-      font-family: var(--mono); font-size: 10.5px; font-weight: 600;
-      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18);
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px;
+      border-radius: 999px; margin-bottom: 13px; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
     }
-    .welcome-card h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.4px; margin-bottom: 8px; }
-    .welcome-card p { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-bottom: 18px; }
-    #welcomeQrWrap { display: none; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .welcome-card h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; margin-bottom: 7px; }
+    .welcome-card p { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-bottom: 16px; }
+    #welcomeQrWrap { display: none; flex-direction: column; align-items: center; gap: 9px; margin-bottom: 16px; }
     #welcomeQrWrap.show { display: flex; }
 
     .toast {
-      position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-10px);
       background: #fff; color: var(--ink); padding: 8px 16px; border-radius: 999px;
       font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
       transition: 0.2s; z-index: 95; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* ================= PHONE SENDER UI (WHEN QR IS SCANNED) ================= */
-    .sender-root { display: none; position: fixed; inset: 0; width: 100vw; height: 100dvh; background: #000; }
-    .sender-root.active { display: block; }
-    .sender-root video { width: 100%; height: 100%; object-fit: cover; }
+    /* ============================================================
+       IPHONE CAMERA SENDER UI (WHEN QR IS SCANNED ON PHONE)
+       ============================================================ */
+    .iphone-cam { display: none; position: fixed; inset: 0; width: 100vw; height: 100dvh; background: #000; overflow: hidden; }
+    .iphone-cam.active { display: block; }
+    .iphone-viewfinder { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+    .iphone-viewfinder video { width: 100%; height: 100%; object-fit: cover; transition: transform 0.12s ease-out; }
 
-    .sender-top {
-      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 20;
-      display: flex; align-items: center; justify-content: space-between;
+    .ios-top { position: fixed; top: 14px; left: 14px; right: 14px; z-index: 30; display: flex; align-items: center; justify-content: space-between; }
+    .ios-res-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
+      background: rgba(0,0,0,0.48); backdrop-filter: blur(22px);
+      border: 1px solid rgba(255,255,255,0.22); color: #fff;
+      font-family: var(--mono); font-size: 11.5px; font-weight: 600; cursor: pointer;
     }
-    .sender-bottom {
-      position: fixed; bottom: 26px; left: 0; right: 0; z-index: 20;
-      display: flex; flex-direction: column; align-items: center; gap: 14px;
+
+    .ios-res-popover {
+      position: fixed; top: 58px; left: 14px; z-index: 40; width: 252px; padding: 14px; border-radius: 20px;
+      background: rgba(16, 18, 26, 0.82); backdrop-filter: blur(36px) saturate(200%);
+      border: 1px solid rgba(255,255,255,0.2); box-shadow: var(--glass-rim);
+      display: none; flex-direction: column; gap: 11px;
     }
-    .shutter {
-      width: 72px; height: 72px; border-radius: 999px;
-      border: 4px solid #fff; background: transparent;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    .ios-res-popover.open { display: flex; }
+
+    .ios-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: rgba(255,255,255,0.08); padding: 4px; border-radius: 12px; }
+    .ios-seg-3 { grid-template-columns: repeat(3, 1fr); }
+    .ios-seg button { border: none; background: transparent; color: var(--muted); padding: 7px 0; border-radius: 9px; font-family: var(--mono); font-size: 11px; font-weight: 600; cursor: pointer; }
+    .ios-seg button.active { background: var(--yellow); color: #000; }
+
+    .ios-top-right { display: flex; align-items: center; gap: 8px; }
+    .ios-icon-btn {
+      width: 38px; height: 38px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(0,0,0,0.48); backdrop-filter: blur(22px); color: #fff; font-size: 14px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
-    .shutter-in { width: 54px; height: 54px; border-radius: 999px; background: var(--red); transition: 0.2s; }
-    .shutter.live .shutter-in { width: 28px; height: 28px; border-radius: 8px; }
+    .ios-icon-btn.on { background: var(--yellow); color: #000; border-color: var(--yellow); }
+    .ios-icon-btn.muted { background: var(--red); color: #fff; border-color: var(--red); }
+
+    .ios-remote-banner {
+      position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 25;
+      padding: 5px 12px; border-radius: 999px; background: rgba(100,210,255,0.2);
+      border: 1px solid rgba(100,210,255,0.45); color: var(--cyan);
+      font-family: var(--mono); font-size: 10px; font-weight: 600; display: none;
+    }
+    .ios-remote-banner.show { display: inline-flex; align-items: center; gap: 6px; }
+
+    .ios-bottom {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; padding: 16px 18px 26px;
+      background: linear-gradient(to top, rgba(0,0,0,0.9) 45%, transparent);
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .ios-zoom-wrap {
+      width: min(290px, 84vw); display: flex; align-items: center; gap: 10px;
+      padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,0.52);
+      backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.14);
+    }
+    .ios-zoom-wrap span { font-family: var(--mono); font-size: 11px; color: var(--yellow); min-width: 34px; text-align: center; font-weight: 600; }
+
+    .ios-lens-bar {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px; border-radius: 999px;
+      background: rgba(0,0,0,0.54); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.14);
+      max-width: 92vw; overflow-x: auto;
+    }
+    .ios-lens-bar::-webkit-scrollbar { display: none; }
+    .lens-dot {
+      min-width: 36px; height: 36px; padding: 0 9px; border-radius: 999px; border: none;
+      background: rgba(255,255,255,0.12); color: #fff; font-family: var(--mono);
+      font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: 0.15s;
+    }
+    .lens-dot.active { background: #fff; color: #000; transform: scale(1.06); }
+
+    .ios-shutter-row { width: 100%; max-width: 340px; display: flex; align-items: center; justify-content: space-between; }
+    .ios-live-pill {
+      min-width: 86px; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,0.12);
+      font-family: var(--mono); font-size: 10px; font-weight: 700; text-align: center; color: var(--muted);
+    }
+    .ios-live-pill.streaming { background: rgba(48,209,88,0.22); color: var(--green); border: 1px solid rgba(48,209,88,0.45); }
+
+    .ios-shutter {
+      width: 72px; height: 72px; border-radius: 999px; border: 4px solid #fff; background: transparent;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.16s;
+    }
+    .ios-shutter-inner { width: 54px; height: 54px; border-radius: 999px; background: var(--red); transition: 0.2s; }
+    .ios-shutter.live .ios-shutter-inner { width: 28px; height: 28px; border-radius: 8px; }
+    .ios-flip-btn {
+      width: 46px; height: 46px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.14); backdrop-filter: blur(20px); color: #fff; font-size: 17px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
   </style>
 </head>
 <body>
 
-  <!-- ================= WIRELESS PHONE SENDER (AUTO-OPENS ON QR SCAN) ================= -->
-  <div class="sender-root" id="senderRoot">
-    <video id="senderVideo" autoplay playsinline muted></video>
-    <div class="sender-top">
-      <div class="glass-pill">
-        <span class="dot" id="sDot"></span>
-        <span class="brand" id="sStatus">Ready to Link</span>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button class="circle-btn active" id="sMicBtn" title="Toggle Mic"><i class="fa-solid fa-microphone"></i></button>
-        <button class="circle-btn" id="sFlipBtn" title="Flip Camera"><i class="fa-solid fa-camera-rotate"></i></button>
+  <!-- =========================================================
+       IPHONE CAMERA SENDER (WITH REMOTE PC DATACHANNEL CONTROL)
+       ========================================================= -->
+  <div class="iphone-cam" id="iphoneCam">
+    <div class="iphone-viewfinder">
+      <video id="senderVideo" autoplay playsinline muted></video>
+    </div>
+
+    <div class="ios-top">
+      <button class="ios-res-pill" id="iosResPill" onclick="toggleResPopover()">
+        <span id="iosResText">HD · 30</span>
+        <i class="fa-solid fa-chevron-down" style="font-size:9px;opacity:0.7;"></i>
+      </button>
+      <div class="ios-top-right">
+        <button class="ios-icon-btn" id="iosTorchBtn" title="Flashlight" style="display:none;"><i class="fa-solid fa-bolt"></i></button>
+        <button class="ios-icon-btn on" id="iosMicBtn" title="Microphone"><i class="fa-solid fa-microphone"></i></button>
       </div>
     </div>
-    <div class="sender-bottom">
-      <span class="glass-pill mono" style="font-size:11px;">Tap red button to stream Video + Snap Mic</span>
-      <button class="shutter" id="sShutterBtn"><div class="shutter-in"></div></button>
+
+    <div class="ios-remote-banner" id="iosRemoteBanner">
+      <i class="fa-solid fa-satellite-dish"></i><span id="iosRemoteMsg">PC Remote Linked</span>
+    </div>
+
+    <div class="ios-res-popover" id="iosResPopover">
+      <div>
+        <div class="g-label" style="margin-bottom:6px;"><span>Video Resolution</span></div>
+        <div class="ios-seg">
+          <button data-sres="480p" onclick="pickSenderRes('480p', this)">480p</button>
+          <button data-sres="720p" class="active" onclick="pickSenderRes('720p', this)">HD</button>
+          <button data-sres="1080p" onclick="pickSenderRes('1080p', this)">FHD</button>
+          <button data-sres="4k" onclick="pickSenderRes('4k', this)">4K</button>
+        </div>
+      </div>
+      <div>
+        <div class="g-label" style="margin-bottom:6px;"><span>Frame Rate (FPS)</span></div>
+        <div class="ios-seg ios-seg-3">
+          <button data-sfps="24" onclick="pickSenderFps(24, this)">24</button>
+          <button data-sfps="30" class="active" onclick="pickSenderFps(30, this)">30</button>
+          <button data-sfps="60" onclick="pickSenderFps(60, this)">60</button>
+        </div>
+      </div>
+      <input type="text" class="g-input" id="iosCamName" placeholder="Phone Name (e.g. Face Cam)" style="margin-bottom:0;" />
+    </div>
+
+    <div class="ios-bottom">
+      <div class="ios-zoom-wrap">
+        <i class="fa-solid fa-magnifying-glass-minus" style="font-size:11px;opacity:0.7;"></i>
+        <input type="range" id="iosZoomSlider" min="1" max="5" step="0.1" value="1" oninput="applyPhoneZoom(this.value)" />
+        <span id="iosZoomVal">1.0x</span>
+      </div>
+      <div class="ios-lens-bar" id="iosLensBar">
+        <button class="lens-dot active">1x</button>
+      </div>
+      <div class="ios-shutter-row">
+        <div class="ios-live-pill" id="iosLiveBadge">STANDBY</div>
+        <button class="ios-shutter" id="iosShutterBtn" title="Start / Stop Live Stream"><div class="ios-shutter-inner"></div></button>
+        <button class="ios-flip-btn" id="iosFlipBtn" title="Flip Front / Back"><i class="fa-solid fa-camera-rotate"></i></button>
+      </div>
     </div>
   </div>
 
-  <!-- ================= MAIN SNAP VANISH STUDIO ================= -->
+  <!-- =========================================================
+       MAIN FULLSCREEN OBS & AI STUDIO
+       ========================================================= -->
   <div id="studioRoot">
-    <video id="rawVideo" class="hidden" autoplay playsinline muted></video>
-    <video id="remoteVideo" class="hidden" autoplay playsinline muted></video>
+    <video id="localVideo" class="hidden" autoplay playsinline muted></video>
+    <video id="screenVideo" class="hidden" autoplay playsinline muted></video>
+    <video id="mp4Video" class="hidden" loop playsinline></video>
+    <video id="ghostVideo" class="hidden" loop playsinline muted></video>
+
+    <input type="file" id="mp4FileInput" accept="video/mp4,video/webm,video/*" style="display:none;" />
+    <input type="file" id="memeFileInput" accept="image/*" style="display:none;" />
 
     <div class="stage-root">
-      <canvas id="outputCanvas" width="1280" height="720"></canvas>
+      <div class="canvas-shell" id="canvasShell">
+        <canvas id="outputCanvas" width="1920" height="1080"></canvas>
+      </div>
     </div>
 
+    <div class="ring-light" id="ringLight"></div>
     <div class="edge-top hud-el"></div>
     <div class="edge-bottom hud-el"></div>
     <div class="snap-flash" id="snapFlash"></div>
 
-    <!-- Top Floating Pill -->
+    <!-- TOP BAR -->
     <div class="top-hud hud-el">
       <div class="glass-pill">
         <span class="dot" id="statusDot"></span>
-        <span class="brand">SnapVanish</span>
-        <span class="mono" id="statusText">STANDBY</span>
-        <span class="mono" id="particleCountTag" style="color:var(--purple);display:none;">0 DUST</span>
+        <span class="brand-name">MagicCam V8</span>
+        <span class="mono" id="statusLabel">STANDBY</span>
+        <span class="mono" id="resTelemetry" style="color:var(--cyan);">AUTO</span>
       </div>
-
-      <div class="top-right">
-        <div class="mic-pill" id="meetingMicPill" title="Dual-Mic Auto-Mute Status">
-          <i class="fa-solid fa-microphone" id="meetingMicIcon"></i>
-          <span id="meetingMicText">MIC OFF</span>
-        </div>
-        <button class="circle-btn" title="Mirror Video" id="mirrorTopBtn" onclick="toggleMirror()"><i class="fa-solid fa-left-right"></i></button>
-        <button class="circle-btn" title="Clean Fullscreen" onclick="toggleCleanView()"><i class="fa-solid fa-expand"></i></button>
+      <div class="top-actions">
+        <div class="mic-status" id="micStatusPill"><i class="fa-solid fa-microphone-slash" id="micStatusIcon"></i><span id="micStatusTxt">MIC OFF</span></div>
+        <button class="circle-btn" id="ringBtn" title="Virtual Ring Light (Just Woke Up)" onclick="toggleRingLight()"><i class="fa-solid fa-sun"></i></button>
+        <button class="circle-btn" title="Reset All Effects" onclick="resetEverything()"><i class="fa-solid fa-rotate-left"></i></button>
+        <button class="circle-btn" title="Clean Fullscreen View" onclick="toggleCleanView()"><i class="fa-solid fa-expand"></i></button>
       </div>
     </div>
 
-    <button class="circle-btn restore-btn" title="Show Controls" onclick="toggleCleanView()">
-      <i class="fa-solid fa-compress"></i>
-    </button>
+    <button class="circle-btn restore-btn" title="Show Controls" onclick="toggleCleanView()"><i class="fa-solid fa-compress"></i></button>
 
-    <!-- Countdown Overlay -->
+    <!-- COUNTDOWN -->
     <div class="countdown" id="cdOverlay">
       <h1 id="cdNum">3</h1>
-      <span id="cdLabel">Step out of frame to capture clean room...</span>
+      <span id="cdText">Step out of camera view...</span>
     </div>
 
-    <!-- Quick Snap Action Bar + Audio Spike Meter -->
-    <div class="snap-bar hud-el">
-      <button class="pill-btn" id="saveBgQuickBtn" onclick="captureEmptyRoom()">
-        <i class="fa-solid fa-image"></i> 1. Save Room
-      </button>
-      <button class="pill-btn" id="audioSnapQuickBtn" onclick="toggleAudioSnapListener()">
-        <i class="fa-solid fa-ear-listen"></i> 2. Audio Snap: OFF
-      </button>
-      <div class="meter-wrap" title="High-Frequency Snap Detector">
-        <i class="fa-solid fa-wave-square" style="font-size:11px;color:var(--cyan);"></i>
-        <div class="meter-track"><div class="meter-fill" id="snapMeterFill"></div></div>
-      </div>
-      <button class="pill-btn purple" id="manualSnapBtn" onclick="triggerSnapEffect()">
-        <i class="fa-solid fa-hand-sparkles"></i> Snap Now
-      </button>
+    <!-- SECRET TELEPROMPTER -->
+    <div class="tp-box" id="tpBox">
+      <span class="tp-badge">HIDDEN FROM OUTPUT</span>
+      <div class="tp-text" id="tpText"></div>
     </div>
 
-    <!-- Floating Icon-Only Glass Capsule Dock -->
+    <!-- OBS MULTI-CAM LIVE CUT SWITCHER -->
+    <div class="switcher hud-el" id="switcherStrip"></div>
+
+    <!-- HERO QUICK-TRICK BAR -->
+    <div class="quick-tricks hud-el">
+      <button class="trick-chip" id="qt-vanish" onclick="triggerThanosSnap()"><i class="fa-solid fa-hand-sparkles"></i> Snap Vanish</button>
+      <button class="trick-chip" id="qt-cloak" onclick="toggleEffect('cloak')"><i class="fa-solid fa-user-secret"></i> Body Blur</button>
+      <button class="trick-chip" id="qt-freeze" onclick="toggleEffect('freeze')"><i class="fa-solid fa-snowflake"></i> Freeze</button>
+      <button class="trick-chip" id="qt-lag" onclick="toggleEffect('lag')"><i class="fa-solid fa-wifi"></i> Fake Lag</button>
+      <button class="trick-chip" id="qt-panic" onclick="triggerPanicCrash()"><i class="fa-solid fa-skull-crossbones"></i> Panic (Alt+X)</button>
+      <button class="trick-chip" id="qt-error" onclick="toggleEffect('error')"><i class="fa-solid fa-triangle-exclamation"></i> Driver Err</button>
+      <button class="trick-chip" id="qt-crack" onclick="toggleOverlay('crack')"><i class="fa-solid fa-burst"></i> Crack</button>
+      <button class="trick-chip" onclick="playSfx('knock')"><i class="fa-solid fa-door-closed"></i> Knock</button>
+    </div>
+
+    <!-- FLOATING ICON-ONLY CAPSULE DOCK -->
     <nav class="dock hud-el">
-      <button class="dock-btn snap-hero" data-drawer="snap" title="Thanos Dust & Audio Snap Settings" onclick="toggleDrawer('snap', this)">
-        <i class="fa-solid fa-wand-magic-sparkles"></i>
+      <button class="dock-btn" data-drawer="cams" title="OBS Multi-Cam Hub, Screen Share & PC-to-Phone Remote Control" onclick="toggleDrawer('cams', this)">
+        <i class="fa-solid fa-qrcode"></i>
+        <span class="badge-num" id="camBadge">0</span>
       </button>
-      <button class="dock-btn" data-drawer="modes" title="Quick Cloak & Freeze" onclick="toggleDrawer('modes', this)">
+      <button class="dock-btn" data-drawer="ptz" title="Heavy 360° Direction, PTZ Joystick, Presets & Stage Size" onclick="toggleDrawer('ptz', this)">
+        <i class="fa-solid fa-arrows-up-down-left-right"></i>
+      </button>
+      <button class="dock-btn hero-btn" data-drawer="ai" title="Thanos 9K Pixel Dust, Audio Snap, Center Stage & Memes" onclick="toggleDrawer('ai', this)">
         <i class="fa-solid fa-ghost"></i>
       </button>
-      <button class="dock-btn" data-drawer="qr" title="Connect Phone Camera via QR" onclick="toggleDrawer('qr', this)">
-        <i class="fa-solid fa-qrcode"></i>
+      <button class="dock-btn" data-drawer="escapes" title="Meeting Escapes, Panic Crash, Ghost Loop & Pranks" onclick="toggleDrawer('escapes', this)">
+        <i class="fa-solid fa-bolt"></i>
+      </button>
+      <button class="dock-btn" data-drawer="audio" title="Voice Changer, Mic Mixer & Escape Soundboard" onclick="toggleDrawer('audio', this)">
+        <i class="fa-solid fa-microphone-lines"></i>
+      </button>
+      <button class="dock-btn" data-drawer="filters" title="WhatsApp Filters & Studio Color" onclick="toggleDrawer('filters', this)">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+      </button>
+      <button class="dock-btn" data-drawer="meeting" title="Secret Teleprompter, Live Captions & Lower-Third" onclick="toggleDrawer('meeting', this)">
+        <i class="fa-solid fa-scroll"></i>
       </button>
       <div class="dock-sep"></div>
-      <button class="dock-btn rec-btn" id="recBtn" title="Record Video + Audio" onclick="toggleRecording()">
+      <button class="dock-btn rec-btn" id="dockRecBtn" title="Record HD/4K Video + Mixed Audio" onclick="toggleRecording()">
         <i class="fa-solid fa-circle"></i>
       </button>
     </nav>
 
-    <!-- Floating Glass Drawer -->
+    <!-- FLOATING GLASS DRAWER -->
     <aside class="drawer hud-el" id="drawer">
       <div class="drawer-head">
-        <h3 id="drawerTitle"><i class="fa-solid fa-wand-magic-sparkles"></i> Thanos Dust Engine</h3>
+        <h3 id="drawerTitle"><i class="fa-solid fa-qrcode"></i> OBS Multi-Cam & Remote</h3>
         <button class="drawer-x" onclick="closeDrawer()"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <div class="drawer-body">
-        <!-- PANE 1: THANOS DUST & AUDIO SNAP TUNING -->
-        <div class="pane active" id="pane-snap">
-          <div class="g-card hero">
-            <div class="g-label"><span>How It Works (3 Steps)</span><span style="color:var(--cyan);">9,000 Pixels</span></div>
-            <p class="g-hint">
-              1. Tap <b>Save Room</b> and step aside for 3 seconds.<br/>
-              2. Turn on <b>Audio Snap</b> (Dual-Mic mode automatically mutes meeting audio while keeping the secret snap listener awake).<br/>
-              3. <b>Snap your fingers!</b> Your real body pixels dissolve into ~9,000 floating dust particles. Snap again to reassemble.
-            </p>
+
+        <!-- 1. OBS MULTI-CAM HUB + PC-TO-PHONE REMOTE CONTROL -->
+        <div class="pane active" id="pane-cams">
+          <div class="g-card">
+            <div class="g-label"><span>Live Sources (OBS Switcher)</span><span id="camCountLbl">0 Live</span></div>
+            <div id="drawerCamList">
+              <div style="font-size:11px;color:var(--muted);text-align:center;padding:8px 0;">No sources connected yet.</div>
+            </div>
+            <div class="grid-2" style="margin-top:8px;">
+              <button class="g-btn primary" onclick="openQrHost()"><i class="fa-solid fa-qrcode"></i> Add Phone QR</button>
+              <button class="g-btn cyan" onclick="startScreenShare()"><i class="fa-solid fa-desktop"></i> Screen Share</button>
+              <button class="g-btn" onclick="addLocalCam()"><i class="fa-solid fa-laptop"></i> Local Cam</button>
+              <button class="g-btn" onclick="document.getElementById('mp4FileInput').click()"><i class="fa-solid fa-film"></i> MP4 Fake Cam</button>
+            </div>
+
+            <div class="qr-box" id="drawerQrBox">
+              <div class="qr-frame"><div id="drawerQr"></div></div>
+              <div style="font-size:11px;color:var(--muted);text-align:center;">Scan with up to 6 phones worldwide (Video + Mic + PC Remote).</div>
+              <button class="g-btn" style="width:100%;" onclick="copyRoomLink()"><i class="fa-solid fa-copy"></i> Copy Wireless Link</button>
+            </div>
+          </div>
+
+          <!-- PC-TO-PHONE REMOTE CONTROL (FOR SELECTED PHONE!) -->
+          <div class="g-card remote-card" id="remotePhoneCard" style="display:none;">
+            <div class="g-label">
+              <span><i class="fa-solid fa-satellite-dish"></i> Remote Control Phone</span>
+              <span id="remoteTargetName" style="color:var(--cyan);">Phone 1</span>
+            </div>
+            <p class="g-hint">Control this phone directly from your PC without touching it.</p>
+
+            <div class="grid-3" style="margin-bottom:9px;">
+              <button class="g-btn" onclick="sendRemoteCmd('flip')"><i class="fa-solid fa-camera-rotate"></i> Flip Cam</button>
+              <button class="g-btn" id="remTorchBtn" onclick="sendRemoteCmd('torch')"><i class="fa-solid fa-bolt"></i> Flash</button>
+              <button class="g-btn" id="remMicBtn" onclick="sendRemoteCmd('mic')"><i class="fa-solid fa-microphone"></i> Mic</button>
+            </div>
+
+            <div class="g-label" style="margin-bottom:5px;"><span>Remote Resolution</span><span id="remResLbl" style="color:#fff;">720p · 30</span></div>
+            <div class="grid-4" style="margin-bottom:7px;">
+              <button class="g-btn" data-rres="480p" onclick="sendRemoteRes('480p')">480p</button>
+              <button class="g-btn active" data-rres="720p" onclick="sendRemoteRes('720p')">720p</button>
+              <button class="g-btn" data-rres="1080p" onclick="sendRemoteRes('1080p')">1080p</button>
+              <button class="g-btn" data-rres="4k" onclick="sendRemoteRes('4k')">4K</button>
+            </div>
+            <div class="grid-3" style="margin-bottom:9px;">
+              <button class="g-btn" data-rfps="24" onclick="sendRemoteFps(24)">24 FPS</button>
+              <button class="g-btn active" data-rfps="30" onclick="sendRemoteFps(30)">30 FPS</button>
+              <button class="g-btn" data-rfps="60" onclick="sendRemoteFps(60)">60 FPS</button>
+            </div>
+
+            <div id="remoteLensSection" style="display:none;margin-bottom:9px;">
+              <div class="g-label" style="margin-bottom:5px;"><span>Remote Phone Lenses</span></div>
+              <div class="grid-4" id="remoteLensBtns"></div>
+            </div>
+
+            <div class="slider-wrap">
+              <div class="slider-meta"><span>Remote Hardware Zoom</span><strong id="remZoomVal">1.0x</strong></div>
+              <input type="range" id="slRemZoom" min="1" max="5" step="0.1" value="1" oninput="sendRemoteZoom(this.value)" />
+            </div>
+          </div>
+
+          <div class="g-card">
+            <div class="g-label"><span>OBS Scene Layouts & Transition</span></div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button class="g-btn active" id="lay-single" onclick="setLayout('single')">Single Cut</button>
+              <button class="g-btn" id="lay-pip" onclick="setLayout('pip')">PiP (Draggable)</button>
+              <button class="g-btn" id="lay-split" onclick="setLayout('split')">Split Dual</button>
+              <button class="g-btn" id="lay-grid" onclick="setLayout('grid')">Auto Grid (2–6)</button>
+              <button class="g-btn purple" id="lay-loom" onclick="setLayout('loom')" style="grid-column:span 2;"><i class="fa-solid fa-layer-group"></i> Loom Mode (Screen + AI Body)</button>
+            </div>
             <div class="grid-2">
-              <button class="g-btn" onclick="captureEmptyRoom()"><i class="fa-solid fa-image"></i> Save Room</button>
-              <button class="g-btn purple" onclick="triggerSnapEffect()"><i class="fa-solid fa-hand-sparkles"></i> Test Snap</button>
-            </div>
-          </div>
-
-          <div class="g-card">
-            <div class="g-label"><span>Physics & Audio Tuning</span></div>
-            <div class="slider-wrap">
-              <div class="slider-meta"><span>Snap Mic Sensitivity</span><strong id="sensVal">65%</strong></div>
-              <input type="range" id="slSens" min="25" max="95" value="65" oninput="updateSnapTuning()" />
-            </div>
-            <div class="slider-wrap">
-              <div class="slider-meta"><span>Dissolve Duration</span><strong id="durVal">3.8s</strong></div>
-              <input type="range" id="slDur" min="2.0" max="5.5" step="0.2" value="3.8" oninput="updateSnapTuning()" />
-            </div>
-            <div class="slider-wrap">
-              <div class="slider-meta"><span>Wind Drift Speed</span><strong id="windVal">1.0x</strong></div>
-              <input type="range" id="slWind" min="0.5" max="2.0" step="0.1" value="1.0" oninput="updateSnapTuning()" />
-            </div>
-            <div class="slider-wrap">
-              <div class="slider-meta"><span>Dust Particle Density</span><strong id="densVal">High (~9K)</strong></div>
-              <input type="range" id="slDens" min="1" max="3" step="1" value="2" oninput="updateSnapTuning()" />
+              <button class="g-btn active" id="tr-cut" onclick="setTransition('cut')">Instant Cut</button>
+              <button class="g-btn" id="tr-fade" onclick="setTransition('fade')">Smooth Fade</button>
             </div>
           </div>
         </div>
 
-        <!-- PANE 2: EXTRA MODES -->
-        <div class="pane" id="pane-modes">
+        <!-- 2. HEAVY 360° PTZ DIRECTION, PRESETS & CANVAS SIZE -->
+        <div class="pane" id="pane-ptz">
           <div class="g-card">
-            <div class="g-label"><span>Instant Camera Tricks</span></div>
+            <div class="g-label"><span>Heavy PTZ Direction</span><span id="ptzCamName" style="color:var(--cyan);">None</span></div>
+            <div class="dpad">
+              <div></div>
+              <button onclick="nudgePan(0, -6)" title="Tilt Up"><i class="fa-solid fa-chevron-up"></i></button>
+              <div></div>
+              <button onclick="nudgePan(-6, 0)" title="Pan Left"><i class="fa-solid fa-chevron-left"></i></button>
+              <button onclick="resetCamFraming()" title="Center Reset"><i class="fa-solid fa-crosshairs"></i></button>
+              <button onclick="nudgePan(6, 0)" title="Pan Right"><i class="fa-solid fa-chevron-right"></i></button>
+              <div></div>
+              <button onclick="nudgePan(0, 6)" title="Tilt Down"><i class="fa-solid fa-chevron-down"></i></button>
+              <div></div>
+            </div>
+
+            <div class="grid-4" style="margin-bottom:10px;">
+              <button class="g-btn" onclick="quickRotate90()"><i class="fa-solid fa-rotate-right"></i> +90°</button>
+              <button class="g-btn" id="btnFlipX" onclick="toggleFlip('x')"><i class="fa-solid fa-left-right"></i> Flip X</button>
+              <button class="g-btn" id="btnFlipY" onclick="toggleFlip('y')"><i class="fa-solid fa-up-down"></i> Flip Y</button>
+              <button class="g-btn" id="btnFit" onclick="toggleFit()"><i class="fa-solid fa-maximize"></i> Fill</button>
+            </div>
+
+            <div class="slider-wrap">
+              <div class="slider-meta"><span>Free 360° Rotation</span><strong id="rot360Val">0°</strong></div>
+              <input type="range" id="slRot360" min="0" max="360" step="1" value="0" oninput="setCamRot(this.value)" />
+            </div>
+            <div class="slider-wrap">
+              <div class="slider-meta"><span>Digital PTZ Zoom</span><strong id="zoomVal">1.0x</strong></div>
+              <input type="range" id="slZoom" min="1" max="4" step="0.05" value="1" oninput="setCamZoom(this.value)" />
+            </div>
+            <div class="slider-wrap">
+              <div class="slider-meta"><span>Pan X / Tilt Y</span><strong id="panVal">0, 0</strong></div>
+              <div class="grid-2">
+                <input type="range" id="slPanX" min="-60" max="60" value="0" oninput="setCamPanSliders()" />
+                <input type="range" id="slPanY" min="-60" max="60" value="0" oninput="setCamPanSliders()" />
+              </div>
+            </div>
+
+            <div class="g-label" style="margin-top:10px;margin-bottom:6px;"><span>Camera Angle Presets</span></div>
             <div class="grid-2">
-              <button class="g-btn" id="mode-cloak" onclick="toggleExtraMode('cloak')"><i class="fa-solid fa-user-secret"></i> Body Blur</button>
-              <button class="g-btn" id="mode-freeze" onclick="toggleExtraMode('freeze')"><i class="fa-solid fa-snowflake"></i> Freeze</button>
-              <button class="g-btn" id="mode-lag" onclick="toggleExtraMode('lag')"><i class="fa-solid fa-wifi"></i> Fake Lag</button>
-              <button class="g-btn" onclick="resetNormal()"><i class="fa-solid fa-rotate-left"></i> Reset Live</button>
+              <button class="g-btn" onclick="recallPreset(1)"><i class="fa-solid fa-bookmark"></i> Angle 1</button>
+              <button class="g-btn" onclick="savePreset(1)"><i class="fa-solid fa-floppy-disk"></i> Save 1</button>
+              <button class="g-btn" onclick="recallPreset(2)"><i class="fa-solid fa-bookmark"></i> Angle 2</button>
+              <button class="g-btn" onclick="savePreset(2)"><i class="fa-solid fa-floppy-disk"></i> Save 2</button>
             </div>
           </div>
 
           <div class="g-card">
-            <div class="g-label"><span>Dual-Mic Auto-Mute Info</span></div>
-            <p class="g-hint" style="margin-bottom:0;">
-              When you vanish, the primary meeting microphone channel drops to <b>0% gain (Muted)</b> while an internal cloned audio track keeps listening strictly for your next finger snap to bring you back and unmute automatically.
-            </p>
-          </div>
-        </div>
-
-        <!-- PANE 3: WIRELESS PHONE QR -->
-        <div class="pane" id="pane-qr">
-          <div class="g-card" style="text-align:center;">
-            <div class="g-label"><span>Wireless Phone Camera + Mic</span><span style="color:var(--green);">WebRTC P2P</span></div>
-            <p class="g-hint">No webcam on PC? Scan this QR code with your phone to stream HD camera + snap microphone wirelessly.</p>
-            <div class="qr-frame"><div id="drawerQr"></div></div>
-            <div style="margin-top:10px;" class="grid-2">
-              <button class="g-btn" onclick="copyQrLink()"><i class="fa-solid fa-copy"></i> Copy Link</button>
-              <button class="g-btn primary" onclick="startLocalCamera()"><i class="fa-solid fa-laptop"></i> Local Cam</button>
+            <div class="g-label"><span>Canvas Ratio & Stage Size</span></div>
+            <div class="grid-5" style="margin-bottom:10px;">
+              <button class="g-btn active" onclick="setAspect('auto', this)">Full</button>
+              <button class="g-btn" onclick="setAspect('16:9', this)">16:9</button>
+              <button class="g-btn" onclick="setAspect('9:16', this)">9:16</button>
+              <button class="g-btn" onclick="setAspect('4:3', this)">4:3</button>
+              <button class="g-btn" onclick="setAspect('1:1', this)">1:1</button>
+            </div>
+            <div class="slider-wrap">
+              <div class="slider-meta"><span>Main Stage Scale</span><strong id="scaleVal">100%</strong></div>
+              <input type="range" min="55" max="100" value="100" oninput="setStageScale(this.value)" />
+            </div>
+            <div class="slider-wrap">
+              <div class="slider-meta"><span>PiP Overlay Size</span><strong id="pipVal">28%</strong></div>
+              <input type="range" min="15" max="55" value="28" oninput="setPipSize(this.value)" />
             </div>
           </div>
         </div>
+
+        <!-- 3. THANOS 9K PIXEL DUST + AUDIO SNAP + CENTER STAGE + MEMES -->
+        <div class="pane" id="pane-ai">
+          <div class="g-card hero-card">
+            <div class="g-label"><span>Thanos 9,000-Pixel Dust Vanish</span><span id="dustBadge" style="color:var(--cyan);">Ready</span></div>
+            <p class="g-hint">1. Save empty room (3s). 2. Enable Audio Snap (Auto-Mutes meeting mic on vanish & listens on cloned mic to snap back!). 3. Snap fingers!</p>
+            <div class="grid-2" style="margin-bottom:7px;">
+              <button class="g-btn" id="saveRoomBtn" onclick="captureEmptyRoom()"><i class="fa-solid fa-image"></i> 1. Save Room</button>
+              <button class="g-btn" id="audioSnapBtn" onclick="toggleAudioSnap()"><i class="fa-solid fa-ear-listen"></i> 2. Snap Mic: OFF</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button class="g-btn purple" onclick="triggerThanosSnap()"><i class="fa-solid fa-hand-sparkles"></i> Snap Now</button>
+              <button class="g-btn" id="btn-cloak" onclick="toggleEffect('cloak')"><i class="fa-solid fa-user-secret"></i> Body Blur</button>
+            </div>
+            <div class="grid-3" style="margin-bottom:8px;">
+              <button class="g-btn" id="btn-holo" onclick="toggleEffect('holo')">Hologram</button>
+              <button class="g-btn" id="btn-bgblur" onclick="toggleEffect('bgblur')">Room Blur</button>
+              <button class="g-btn" id="btn-bgdark" onclick="toggleEffect('bgdark')">Dark Studio</button>
+            </div>
+            <div class="slider-wrap">
+              <div class="slider-meta"><span>Audio Snap Sensitivity</span><strong id="sensVal">65%</strong></div>
+              <input type="range" id="slSens" min="25" max="95" value="65" oninput="snapSensitivity=+this.value;document.getElementById('sensVal').textContent=this.value+'%'" />
+              <div class="meter-track"><div class="meter-fill" id="snapMeterFill"></div></div>
+            </div>
+          </div>
+
+          <div class="g-card">
+            <div class="g-label"><span>Apple Center Stage & Face Memes</span><span id="exprDebug" style="color:var(--cyan);">Idle</span></div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <button class="g-btn" id="centerStageBtn" onclick="toggleCenterStage()"><i class="fa-solid fa-bullseye"></i> Center Stage: OFF</button>
+              <button class="g-btn" id="memeAiBtn" onclick="toggleMemeAI()"><i class="fa-solid fa-face-laugh-beam"></i> Meme AI: OFF</button>
+            </div>
+            <p class="g-hint">Upload your own PNG/JPG photos (saved permanently in IndexedDB). Smile, Shock, Sad, or Wink to pop them near your head!</p>
+
+            <div class="meme-row">
+              <div class="meme-thumb" id="thumb-smile"><i class="fa-solid fa-face-smile"></i></div>
+              <div style="flex:1;"><strong style="font-size:11.5px;">Smile Trigger</strong></div>
+              <button class="g-btn" style="height:28px;font-size:10.5px;" onclick="pickMemeFile('smile')">Upload</button>
+              <button class="cam-del" onclick="deleteMeme('smile')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="meme-row">
+              <div class="meme-thumb" id="thumb-shock"><i class="fa-solid fa-face-surprise"></i></div>
+              <div style="flex:1;"><strong style="font-size:11.5px;">Shocked (Mouth Open)</strong></div>
+              <button class="g-btn" style="height:28px;font-size:10.5px;" onclick="pickMemeFile('shock')">Upload</button>
+              <button class="cam-del" onclick="deleteMeme('shock')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="meme-row">
+              <div class="meme-thumb" id="thumb-sad"><i class="fa-solid fa-face-sad-tear"></i></div>
+              <div style="flex:1;"><strong style="font-size:11.5px;">Sad / Frown</strong></div>
+              <button class="g-btn" style="height:28px;font-size:10.5px;" onclick="pickMemeFile('sad')">Upload</button>
+              <button class="cam-del" onclick="deleteMeme('sad')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="meme-row" style="margin-bottom:0;">
+              <div class="meme-thumb" id="thumb-wink"><i class="fa-solid fa-face-smile-wink"></i></div>
+              <div style="flex:1;"><strong style="font-size:11.5px;">Wink Trigger</strong></div>
+              <button class="g-btn" style="height:28px;font-size:10.5px;" onclick="pickMemeFile('wink')">Upload</button>
+              <button class="cam-del" onclick="deleteMeme('wink')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. MEETING ESCAPES, PANIC CRASH & GHOST LOOP -->
+        <div class="pane" id="pane-escapes">
+          <div class="g-card hero-card">
+            <div class="g-label"><span>Instant Meeting Escapes</span><span style="color:var(--red);">Hotkey: Alt+X</span></div>
+            <button class="g-btn red" style="width:100%;margin-bottom:8px;height:40px;" id="btn-panic" onclick="triggerPanicCrash()">
+              <i class="fa-solid fa-skull-crossbones"></i> Master Panic Network Crash (Alt + X)
+            </button>
+            <div class="grid-2" style="margin-bottom:7px;">
+              <button class="g-btn" id="btn-freeze" onclick="toggleEffect('freeze')"><i class="fa-solid fa-snowflake"></i> Frame Freeze</button>
+              <button class="g-btn" id="btn-lag" onclick="toggleEffect('lag')"><i class="fa-solid fa-wifi"></i> Fake Net Lag</button>
+              <button class="g-btn" id="btn-error" onclick="toggleEffect('error')"><i class="fa-solid fa-triangle-exclamation"></i> Driver Error</button>
+              <button class="g-btn" id="btn-blackout" onclick="toggleEffect('blackout')"><i class="fa-solid fa-eye-slash"></i> Cam Blackout</button>
+            </div>
+            <div class="grid-2">
+              <button class="g-btn" id="ov-crack" onclick="toggleOverlay('crack')"><i class="fa-solid fa-burst"></i> Screen Crack</button>
+              <button class="g-btn" id="ov-potato" onclick="toggleOverlay('potato')"><i class="fa-solid fa-table-cells"></i> 144p Potato</button>
+            </div>
+          </div>
+
+          <div class="g-card">
+            <div class="g-label"><span>5-Second AFK Ghost Loop</span></div>
+            <p class="g-hint">Record 5s of you nodding at the screen and loop it seamlessly while you step away.</p>
+            <div class="grid-2">
+              <button class="g-btn" onclick="recordGhostLoop()"><i class="fa-solid fa-circle-dot" style="color:var(--red);"></i> Record 5s</button>
+              <button class="g-btn" id="playGhostBtn" onclick="toggleGhostLoop()" disabled><i class="fa-solid fa-repeat"></i> Run Loop</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. VOICE CHANGER & SOUNDBOARD -->
+        <div class="pane" id="pane-audio">
+          <div class="g-card hero-card">
+            <div class="g-label"><span>Worldwide Voice Changer & Mixer</span></div>
+            <p class="g-hint">Mixes connected Phone Mics, PC Mic, Screen Audio & MP4 Audio. Use headphones when turning Monitor ON.</p>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button class="g-btn" id="localMicBtn" onclick="enableLocalMic()"><i class="fa-solid fa-microphone"></i> Add PC Mic</button>
+              <button class="g-btn" id="monitorBtn" onclick="toggleMonitor()"><i class="fa-solid fa-headphones"></i> Monitor: OFF</button>
+            </div>
+            <div class="grid-2">
+              <button class="g-btn active" data-vc="normal" onclick="setVoiceFx('normal', this)">Natural Mic</button>
+              <button class="g-btn" data-vc="robot" onclick="setVoiceFx('robot', this)">Robot Synth</button>
+              <button class="g-btn" data-vc="monster" onclick="setVoiceFx('monster', this)">Deep Monster</button>
+              <button class="g-btn" data-vc="alien" onclick="setVoiceFx('alien', this)">Sci-Fi Alien</button>
+              <button class="g-btn" data-vc="cartoon" onclick="setVoiceFx('cartoon', this)">High Cartoon</button>
+              <button class="g-btn" data-vc="badmic" onclick="setVoiceFx('badmic', this)">Bad Wi-Fi Mic</button>
+            </div>
+          </div>
+
+          <div class="g-card">
+            <div class="g-label"><span>Meeting Escape Soundboard</span></div>
+            <div class="grid-2">
+              <button class="g-btn" onclick="playSfx('knock')"><i class="fa-solid fa-door-closed"></i> Door Knock</button>
+              <button class="g-btn" onclick="playSfx('bell')"><i class="fa-solid fa-bell"></i> Doorbell</button>
+              <button class="g-btn" onclick="playSfx('dog')"><i class="fa-solid fa-dog"></i> Dog Bark</button>
+              <button class="g-btn" onclick="playSfx('static')"><i class="fa-solid fa-bolt"></i> Mic Glitch</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. WHATSAPP FILTERS & COLOR -->
+        <div class="pane" id="pane-filters">
+          <div class="g-card">
+            <div class="g-label"><span>WhatsApp-Style Live Filters</span><span id="activeFilterName" style="color:var(--cyan);">Normal</span></div>
+            <div class="grid-2">
+              <button class="g-btn active" data-flt="normal" onclick="setFilter('normal', this)">Normal</button>
+              <button class="g-btn" data-flt="warm" onclick="setFilter('warm', this)">Warm Glow</button>
+              <button class="g-btn" data-flt="cool" onclick="setFilter('cool', this)">Cool Ice</button>
+              <button class="g-btn" data-flt="crisp" onclick="setFilter('crisp', this)">Studio Crisp</button>
+              <button class="g-btn" data-flt="soft" onclick="setFilter('soft', this)">Soft Portrait</button>
+              <button class="g-btn" data-flt="vintage" onclick="setFilter('vintage', this)">Vintage Film</button>
+              <button class="g-btn" data-flt="cinema" onclick="setFilter('cinema', this)">Cinema Teal</button>
+              <button class="g-btn" data-flt="noir" onclick="setFilter('noir', this)">B&W Noir</button>
+            </div>
+          </div>
+
+          <div class="g-card">
+            <div class="g-label"><span>Studio Color Grading</span><span style="cursor:pointer;color:#fff;" onclick="resetColorSliders()">Reset</span></div>
+            <div class="slider-wrap">
+              <div class="slider-meta"><span>Brightness</span><strong id="bVal">100%</strong></div>
+              <input type="range" id="slB" min="60" max="150" value="100" oninput="syncSliders()" />
+            </div>
+            <div class="slider-wrap">
+              <div class="slider-meta"><span>Contrast</span><strong id="cVal">100%</strong></div>
+              <input type="range" id="slC" min="70" max="150" value="100" oninput="syncSliders()" />
+            </div>
+            <div class="slider-wrap">
+              <div class="slider-meta"><span>Saturation</span><strong id="sVal">100%</strong></div>
+              <input type="range" id="slS" min="0" max="160" value="100" oninput="syncSliders()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. TELEPROMPTER, LIVE CAPTIONS & LOWER-THIRD -->
+        <div class="pane" id="pane-meeting">
+          <div class="g-card">
+            <div class="g-label">
+              <span>Secret Teleprompter</span>
+              <button class="g-btn" id="tpToggleBtn" style="height:24px;padding:0 10px;font-size:10px;" onclick="toggleTp()">OFF</button>
+            </div>
+            <textarea class="g-input" id="tpInput">Hello everyone, glad to be here today. Let me walk through our architecture and live demo highlights...</textarea>
+            <div class="slider-wrap" style="margin-bottom:8px;">
+              <div class="slider-meta"><span>Scroll Speed</span><strong id="tpSpdLbl">1.5</strong></div>
+              <input type="range" id="slTpSpd" min="0.5" max="5" step="0.5" value="1.5" oninput="document.getElementById('tpSpdLbl').textContent=this.value" />
+            </div>
+            <div class="grid-2">
+              <button class="g-btn primary" id="tpRunBtn" onclick="toggleTpScroll()"><i class="fa-solid fa-play"></i> Scroll</button>
+              <button class="g-btn" onclick="resetTp()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+            </div>
+          </div>
+
+          <div class="g-card">
+            <div class="g-label">
+              <span>Live Captions (MrBeast Style)</span>
+              <button class="g-btn" id="capToggleBtn" style="height:24px;padding:0 10px;font-size:10px;" onclick="toggleCaptions()">OFF</button>
+            </div>
+            <p class="g-hint" style="margin-bottom:0;">Renders bold live speech subtitles directly onto your video feed via browser SpeechRecognition.</p>
+          </div>
+
+          <div class="g-card">
+            <div class="g-label">
+              <span>Broadcast Lower-Third</span>
+              <button class="g-btn" id="ltToggleBtn" style="height:24px;padding:0 10px;font-size:10px;" onclick="toggleLt()">OFF</button>
+            </div>
+            <input type="text" class="g-input" id="ltName" value="Sibnath Bairagi" placeholder="Display Name" />
+            <input type="text" class="g-input" id="ltRole" value="Product Engineer · Live" placeholder="Subtitle / Role" style="margin-bottom:0;" />
+          </div>
+        </div>
+
       </div>
     </aside>
 
-    <!-- SMART AUTO-HARDWARE-SCAN WELCOME -->
+    <!-- SMART AUTO-HARDWARE WELCOME -->
     <div class="welcome" id="welcomeScreen">
       <div class="welcome-card">
-        <div class="hw-pill" id="hwBadge"><i class="fa-solid fa-circle-notch fa-spin"></i> Scanning Device Hardware...</div>
-        <h1 id="hwTitle">Thanos Snap Vanish</h1>
-        <p id="hwDesc">Checking for available camera and microphone...</p>
-
+        <div class="hw-pill" id="hwBadge"><i class="fa-solid fa-circle-notch fa-spin"></i> Scanning Hardware...</div>
+        <h1 id="hwTitle">MagicCam AI Studio V8</h1>
+        <p id="hwDesc">Checking available cameras on this device...</p>
         <div id="welcomeQrWrap">
           <div class="qr-frame"><div id="welcomeQr"></div></div>
-          <span class="mono" style="color:var(--cyan);">Scan with phone to link Camera + Snap Mic</span>
+          <span class="mono" style="color:var(--cyan);">Scan with phone for 4K Remote Cam + Mic</span>
         </div>
-
         <div class="grid-2" id="hwActions" style="display:none;">
-          <button class="g-btn" id="hwLocalBtn" style="height:44px;border-radius:14px;" onclick="launchLocal()">
+          <button class="g-btn" id="hwLocalBtn" style="height:42px;border-radius:13px;" onclick="launchLocal()">
             <i class="fa-solid fa-video"></i> Local Camera
           </button>
-          <button class="g-btn primary" id="hwQrBtn" style="height:44px;border-radius:14px;" onclick="launchQrOnly()">
-            <i class="fa-solid fa-qrcode"></i> Use Phone QR
+          <button class="g-btn primary" id="hwQrBtn" style="height:42px;border-radius:13px;" onclick="launchQrHub()">
+            <i class="fa-solid fa-qrcode"></i> Connect Phones
+          </button>
+          <button class="g-btn cyan" style="height:40px;border-radius:13px;grid-column:span 2;" onclick="launchScreenOnly()">
+            <i class="fa-solid fa-desktop"></i> Start With Screen Share
           </button>
         </div>
       </div>
@@ -551,172 +1059,355 @@
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' }
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun3.l.google.com:19302' }
         ]
       }
     };
 
+    const RES_SPECS = {
+      '480p':  { w: 854,  h: 480,  tag: 'SD' },
+      '720p':  { w: 1280, h: 720,  tag: 'HD' },
+      '1080p': { w: 1920, h: 1080, tag: 'FHD' },
+      '4k':    { w: 3840, h: 2160, tag: '4K' }
+    };
+
     const urlParams = new URLSearchParams(window.location.search);
-    const joinPeerId = urlParams.get('join');
+    const joinRoom = urlParams.get('join');
 
     // ================================================================
-    // 1. PHONE SENDER MODE (STREAMS CAMERA + SNAP MIC TO PC)
+    // 1. IPHONE CAMERA SENDER + BIDIRECTIONAL PC DATACHANNEL CONTROL
     // ================================================================
-    if (joinPeerId) {
+    if (joinRoom) {
       document.getElementById('studioRoot').style.display = 'none';
-      document.getElementById('senderRoot').classList.add('active');
-      bootPhoneSender(joinPeerId);
+      document.getElementById('iphoneCam').classList.add('active');
+      bootIphoneSender(joinRoom);
     }
 
-    function bootPhoneSender(targetId) {
-      let facing = 'user', micOn = true, stream = null, peer = null, call = null, isLive = false;
-      const vid = document.getElementById('senderVideo');
-      const statusEl = document.getElementById('sStatus');
-      const dotEl = document.getElementById('sDot');
-      const shutter = document.getElementById('sShutterBtn');
-      const micBtn = document.getElementById('sMicBtn');
-      const flipBtn = document.getElementById('sFlipBtn');
+    function bootIphoneSender(targetId) {
+      let resKey = '720p', fpsVal = 30, facing = 'environment';
+      let selectedDeviceId = null, detectedLenses = [];
+      let micOn = true, torchOn = false, zoomVal = 1.0, hwZoom = false;
+      let stream = null, peer = null, activeCall = null, dataConn = null, isStreaming = false;
 
-      async function getCam() {
-        if (stream) stream.getTracks().forEach(t => t.stop());
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-        });
-        stream.getAudioTracks().forEach(t => t.enabled = micOn);
-        vid.srcObject = stream;
-        vid.style.transform = facing === 'user' ? 'scaleX(-1)' : 'none';
-        if (call && call.peerConnection) {
-          const vs = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
-          if (vs) await vs.replaceTrack(stream.getVideoTracks()[0]);
+      const vid = document.getElementById('senderVideo');
+      const resText = document.getElementById('iosResText');
+      const popover = document.getElementById('iosResPopover');
+      const torchBtn = document.getElementById('iosTorchBtn');
+      const micBtn = document.getElementById('iosMicBtn');
+      const lensBar = document.getElementById('iosLensBar');
+      const zoomSlider = document.getElementById('iosZoomSlider');
+      const zoomLabel = document.getElementById('iosZoomVal');
+      const shutterBtn = document.getElementById('iosShutterBtn');
+      const liveBadge = document.getElementById('iosLiveBadge');
+      const flipBtn = document.getElementById('iosFlipBtn');
+      const remoteBanner = document.getElementById('iosRemoteBanner');
+      const remoteMsg = document.getElementById('iosRemoteMsg');
+
+      let bannerT;
+      function flashRemote(txt) {
+        remoteMsg.textContent = txt;
+        remoteBanner.classList.add('show');
+        clearTimeout(bannerT);
+        bannerT = setTimeout(() => remoteBanner.classList.remove('show'), 2200);
+      }
+
+      function syncResPill() {
+        resText.textContent = `${RES_SPECS[resKey].tag} · ${fpsVal}`;
+        document.querySelectorAll('[data-sres]').forEach(b => b.classList.toggle('active', b.dataset.sres === resKey));
+        document.querySelectorAll('[data-sfps]').forEach(b => b.classList.toggle('active', Number(b.dataset.sfps) === fpsVal));
+      }
+
+      function pushTelemetryToPC() {
+        if (dataConn && dataConn.open) {
+          dataConn.send({
+            type: 'state',
+            res: resKey, fps: fpsVal, facing, micOn, torchOn, zoom: zoomVal,
+            lenses: detectedLenses.map((l, idx) => ({ id: l.deviceId, label: l.shortLabel || `L${idx+1}` })),
+            activeLensId: selectedDeviceId
+          });
         }
       }
 
-      getCam().catch(() => { statusEl.textContent = 'Allow Camera & Mic'; });
+      window.toggleResPopover = () => popover.classList.toggle('open');
+      vid.addEventListener('click', () => popover.classList.remove('open'));
 
-      shutter.addEventListener('click', async () => {
-        if (!stream) await getCam();
+      window.pickSenderRes = (k) => { resKey = k; syncResPill(); startOrSwapCamera(); };
+      window.pickSenderFps = (f) => { fpsVal = f; syncResPill(); startOrSwapCamera(); };
+
+      async function scanPhoneLenses() {
+        try {
+          const all = await navigator.mediaDevices.enumerateDevices();
+          const cams = all.filter(d => d.kind === 'videoinput');
+          const backCams = cams.filter(c => !/front|user|selfie/i.test(c.label));
+          const list = backCams.length > 0 ? backCams : cams;
+
+          detectedLenses = list.map((cam, idx) => {
+            const low = (cam.label || '').toLowerCase();
+            let lbl = list.length === 1 ? '1x' : `L${idx + 1}`;
+            if (low.includes('ultra') || low.includes('0.5')) lbl = '0.5x';
+            else if (low.includes('wide') && idx === 0) lbl = '1x';
+            else if (low.includes('tele') || low.includes('2x')) lbl = '2x';
+            else if (low.includes('macro')) lbl = 'Macro';
+            return { deviceId: cam.deviceId, shortLabel: lbl };
+          });
+
+          lensBar.innerHTML = '';
+          detectedLenses.forEach((l, idx) => {
+            const b = document.createElement('button');
+            b.className = 'lens-dot' + (selectedDeviceId === l.deviceId || (!selectedDeviceId && idx === 0) ? ' active' : '');
+            b.textContent = l.shortLabel;
+            b.onclick = () => selectLens(l.deviceId);
+            lensBar.appendChild(b);
+          });
+          pushTelemetryToPC();
+        } catch {}
+      }
+
+      function selectLens(deviceId) {
+        selectedDeviceId = deviceId;
+        facing = 'environment';
+        lensBar.querySelectorAll('.lens-dot').forEach((b, i) => {
+          b.classList.toggle('active', detectedLenses[i] && detectedLenses[i].deviceId === deviceId);
+        });
+        startOrSwapCamera();
+      }
+
+      async function startOrSwapCamera() {
+        try {
+          if (stream) stream.getTracks().forEach(t => t.stop());
+          const spec = RES_SPECS[resKey];
+          const vc = { width: { ideal: spec.w }, height: { ideal: spec.h }, frameRate: { ideal: fpsVal } };
+          if (selectedDeviceId) vc.deviceId = { exact: selectedDeviceId };
+          else vc.facingMode = facing;
+
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: vc,
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          });
+
+          stream.getAudioTracks().forEach(t => t.enabled = micOn);
+          vid.srcObject = stream;
+          const isFront = !selectedDeviceId && facing === 'user';
+
+          const vt = stream.getVideoTracks()[0];
+          const caps = vt.getCapabilities ? vt.getCapabilities() : {};
+          torchBtn.style.display = caps.torch ? 'flex' : 'none';
+          torchOn = false; torchBtn.classList.remove('on');
+
+          if (caps.zoom) {
+            hwZoom = true;
+            zoomSlider.min = caps.zoom.min || 1;
+            zoomSlider.max = Math.min(caps.zoom.max || 5, 8);
+            zoomSlider.step = caps.zoom.step || 0.1;
+            zoomVal = Math.max(caps.zoom.min || 1, Math.min(zoomVal, zoomSlider.max));
+            zoomSlider.value = zoomVal;
+            zoomLabel.textContent = Number(zoomVal).toFixed(1) + 'x';
+            try { await vt.applyConstraints({ advanced: [{ zoom: zoomVal }] }); } catch {}
+            vid.style.transform = isFront ? 'scaleX(-1)' : 'none';
+          } else {
+            hwZoom = false;
+            vid.style.transform = isFront ? `scaleX(-1) scale(${zoomVal})` : `scale(${zoomVal})`;
+          }
+
+          if (detectedLenses.length === 0) await scanPhoneLenses();
+
+          if (activeCall && activeCall.peerConnection) {
+            const senders = activeCall.peerConnection.getSenders();
+            const vs = senders.find(x => x.track && x.track.kind === 'video');
+            const as = senders.find(x => x.track && x.track.kind === 'audio');
+            if (vs && vt) await vs.replaceTrack(vt);
+            const at = stream.getAudioTracks()[0];
+            if (as && at) await as.replaceTrack(at);
+          }
+          pushTelemetryToPC();
+        } catch {
+          liveBadge.textContent = 'ALLOW CAM';
+        }
+      }
+
+      window.applyPhoneZoom = async (val) => {
+        zoomVal = parseFloat(val);
+        zoomSlider.value = zoomVal;
+        zoomLabel.textContent = zoomVal.toFixed(1) + 'x';
         if (!stream) return;
-        if (!isLive) {
-          statusEl.textContent = 'Connecting...';
+        const vt = stream.getVideoTracks()[0];
+        if (hwZoom) {
+          try { await vt.applyConstraints({ advanced: [{ zoom: zoomVal }] }); } catch {}
+        } else {
+          const isFront = !selectedDeviceId && facing === 'user';
+          vid.style.transform = isFront ? `scaleX(-1) scale(${zoomVal})` : `scale(${zoomVal})`;
+        }
+        pushTelemetryToPC();
+      };
+
+      async function toggleTorch() {
+        if (!stream) return;
+        torchOn = !torchOn;
+        try {
+          await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: torchOn }] });
+          torchBtn.classList.toggle('on', torchOn);
+        } catch { torchOn = false; }
+        pushTelemetryToPC();
+      }
+
+      function toggleMic() {
+        micOn = !micOn;
+        micBtn.classList.toggle('on', micOn);
+        micBtn.classList.toggle('muted', !micOn);
+        micBtn.innerHTML = micOn ? '<i class="fa-solid fa-microphone"></i>' : '<i class="fa-solid fa-microphone-slash"></i>';
+        if (stream) stream.getAudioTracks().forEach(t => t.enabled = micOn);
+        pushTelemetryToPC();
+      }
+
+      function flipFrontBack() {
+        selectedDeviceId = null;
+        facing = facing === 'user' ? 'environment' : 'user';
+        startOrSwapCamera();
+      }
+
+      // HANDLE REMOTE COMMANDS FROM PC STUDIO!
+      function handlePcCommand(cmd) {
+        if (!cmd || !cmd.action) return;
+        if (cmd.action === 'flip') { flashRemote('PC: Flipping Camera'); flipFrontBack(); }
+        else if (cmd.action === 'res') { resKey = cmd.value; syncResPill(); flashRemote('PC: ' + resKey.toUpperCase()); startOrSwapCamera(); }
+        else if (cmd.action === 'fps') { fpsVal = Number(cmd.value); syncResPill(); flashRemote('PC: ' + fpsVal + ' FPS'); startOrSwapCamera(); }
+        else if (cmd.action === 'lens') { flashRemote('PC: Switching Lens'); selectLens(cmd.value); }
+        else if (cmd.action === 'zoom') { applyPhoneZoom(cmd.value); }
+        else if (cmd.action === 'torch') { flashRemote('PC: Flashlight'); toggleTorch(); }
+        else if (cmd.action === 'mic') { flashRemote('PC: Mic Toggled'); toggleMic(); }
+      }
+
+      startOrSwapCamera();
+
+      shutterBtn.addEventListener('click', async () => {
+        popover.classList.remove('open');
+        if (!stream) await startOrSwapCamera();
+        if (!stream) return;
+
+        if (!isStreaming) {
+          liveBadge.textContent = 'LINKING...';
           peer = new Peer(undefined, PEER_CFG);
           peer.on('open', () => {
-            call = peer.call(targetId, stream);
-            isLive = true;
-            shutter.classList.add('live');
-            dotEl.className = 'dot live';
-            statusEl.textContent = 'LIVE ON PC';
+            const camName = document.getElementById('iosCamName').value.trim();
+            activeCall = peer.call(targetId, stream, { metadata: { name: camName } });
+            dataConn = peer.connect(targetId, { reliable: true });
+            dataConn.on('open', () => { flashRemote('PC Remote Linked'); pushTelemetryToPC(); });
+            dataConn.on('data', handlePcCommand);
+
+            isStreaming = true;
+            shutterBtn.classList.add('live');
+            liveBadge.classList.add('streaming');
+            liveBadge.textContent = 'LIVE ON PC';
           });
-          peer.on('error', () => { statusEl.textContent = 'Rescan QR'; });
+          peer.on('error', () => { liveBadge.textContent = 'RESCAN QR'; });
         } else {
-          if (call) call.close();
+          if (activeCall) activeCall.close();
+          if (dataConn) dataConn.close();
           if (peer) peer.destroy();
-          isLive = false;
-          shutter.classList.remove('live');
-          dotEl.className = 'dot';
-          statusEl.textContent = 'Stopped';
+          isStreaming = false;
+          shutterBtn.classList.remove('live');
+          liveBadge.classList.remove('streaming');
+          liveBadge.textContent = 'STOPPED';
         }
       });
 
-      flipBtn.addEventListener('click', () => { facing = facing === 'user' ? 'environment' : 'user'; getCam(); });
-      micBtn.addEventListener('click', () => {
-        micOn = !micOn;
-        micBtn.classList.toggle('active', micOn);
-        micBtn.innerHTML = micOn ? '<i class="fa-solid fa-microphone"></i>' : '<i class="fa-solid fa-microphone-slash"></i>';
-        if (stream) stream.getAudioTracks().forEach(t => t.enabled = micOn);
-      });
+      flipBtn.addEventListener('click', flipFrontBack);
+      micBtn.addEventListener('click', toggleMic);
+      torchBtn.addEventListener('click', toggleTorch);
     }
 
     // ================================================================
-    // 2. MAIN THANOS PIXEL-DUST + AUDIO SNAP ENGINE
+    // 2. MAIN STUDIO ENGINE (OBS + PTZ + THANOS 9K + MEMES + AUDIO)
     // ================================================================
-    const rawVideo = document.getElementById('rawVideo');
-    const remoteVideo = document.getElementById('remoteVideo');
     const canvas = document.getElementById('outputCanvas');
     const ctx = canvas.getContext('2d');
 
-    // Internal Particle Buffer Resolution (640x360 renders 9,000+ sharp particles at locked 60fps!)
-    const PW = 640, PH = 360;
+    // Thanos Particle Engine Buffers (640x360 TypedArray -> locked 60fps for 9K pixels)
+    const PW = 640, PH = 360, MAX_P = 16000;
+    let pCount = 0;
+    const pOx = new Float32Array(MAX_P), pOy = new Float32Array(MAX_P);
+    const pVx = new Float32Array(MAX_P), pVy = new Float32Array(MAX_P);
+    const pEndX = new Float32Array(MAX_P), pEndY = new Float32Array(MAX_P);
+    const pDelay = new Float32Array(MAX_P), pLife = new Float32Array(MAX_P);
+    const pR = new Uint8Array(MAX_P), pG = new Uint8Array(MAX_P), pB = new Uint8Array(MAX_P);
 
-    // Offscreen Buffers
     const emptyBgCanvas = document.createElement('canvas');
-    emptyBgCanvas.width = 1280; emptyBgCanvas.height = 720;
     const emptyBgCtx = emptyBgCanvas.getContext('2d');
-
-    const emptySmallCanvas = document.createElement('canvas');
-    emptySmallCanvas.width = PW; emptySmallCanvas.height = PH;
-    const emptySmallCtx = emptySmallCanvas.getContext('2d', { willReadFrequently: true });
-
-    const snapFrameCanvas = document.createElement('canvas');
-    snapFrameCanvas.width = PW; snapFrameCanvas.height = PH;
-    const snapFrameCtx = snapFrameCanvas.getContext('2d', { willReadFrequently: true });
-
-    const maskSmallCanvas = document.createElement('canvas');
-    maskSmallCanvas.width = PW; maskSmallCanvas.height = PH;
-    const maskSmallCtx = maskSmallCanvas.getContext('2d', { willReadFrequently: true });
-
-    const dustCanvas = document.createElement('canvas');
-    dustCanvas.width = PW; dustCanvas.height = PH;
+    const emptySmall = document.createElement('canvas'); emptySmall.width = PW; emptySmall.height = PH;
+    const emptySmallCtx = emptySmall.getContext('2d', { willReadFrequently: true });
+    const snapSmall = document.createElement('canvas'); snapSmall.width = PW; snapSmall.height = PH;
+    const snapSmallCtx = snapSmall.getContext('2d', { willReadFrequently: true });
+    const maskSmall = document.createElement('canvas'); maskSmall.width = PW; maskSmall.height = PH;
+    const maskSmallCtx = maskSmall.getContext('2d', { willReadFrequently: true });
+    const dustCanvas = document.createElement('canvas'); dustCanvas.width = PW; dustCanvas.height = PH;
     const dustCtx = dustCanvas.getContext('2d');
-    const dustImgData = dustCtx.createImageData(PW, PH);
+    const dustImg = dustCtx.createImageData(PW, PH);
 
     const personCanvas = document.createElement('canvas');
-    personCanvas.width = 1280; personCanvas.height = 720;
     const personCtx = personCanvas.getContext('2d');
-
     const blurCanvas = document.createElement('canvas');
-    blurCanvas.width = 1280; blurCanvas.height = 720;
     const blurCtx = blurCanvas.getContext('2d');
-
     const freezeCanvas = document.createElement('canvas');
-    freezeCanvas.width = 1280; freezeCanvas.height = 720;
     const freezeCtx = freezeCanvas.getContext('2d');
+    const prevSceneCanvas = document.createElement('canvas');
+    const prevSceneCtx = prevSceneCanvas.getContext('2d');
+    const tinyCanvas = document.createElement('canvas');
+    const tinyCtx = tinyCanvas.getContext('2d');
 
-    // App State
-    let localStream = null, remoteConnected = false;
-    let isMirrored = true, engineRunning = false;
-    let hasEmptyRoom = false;
+    const ghostVideo = document.getElementById('ghostVideo');
+    const mp4Video = document.getElementById('mp4Video');
 
-    // Snap State Machine: 'visible' | 'dissolving' | 'vanished' | 'reassembling'
-    let snapState = 'visible';
-    let extraMode = 'none'; // 'none' | 'cloak' | 'freeze' | 'lag'
-    let stateStartTime = 0;
-    let lastLagTime = 0;
+    // Sources Store (Phones, Local Cam, Screen Share, MP4 Fake Cam)
+    const cameras = []; // { id, name, type:'local'|'phone'|'screen'|'mp4', video, stream, call, conn, remoteState, rotation, flipX, flipY, zoom, panX, panY, fit, presets:{} }
+    const pendingConns = {};
+    let activeCamId = null;
+    let aspectMode = 'auto', layout = 'single', transitionMode = 'cut', fadeAlpha = 0;
+    let engineRunning = false;
 
-    // Tuning
-    let snapSensitivity = 65; // 25..95
-    let dissolveDuration = 3800; // ms
-    let windSpeed = 1.0;
-    let particleStep = 2; // 3 = ~4.5K, 2 = ~9K, 1 = ~16K
+    let pipRect = { x: 0.69, y: 0.65, w: 0.28, dragging: false, dx: 0, dy: 0 };
+    let hostPeer = null, roomLink = '', phoneIdx = 0;
 
-    // Typed-Array Particle Pool (Zero GC pauses at 60fps)
-    const MAX_P = 18000;
-    let pCount = 0;
-    const pOx = new Float32Array(MAX_P);
-    const pOy = new Float32Array(MAX_P);
-    const pX  = new Float32Array(MAX_P);
-    const pY  = new Float32Array(MAX_P);
-    const pVx = new Float32Array(MAX_P);
-    const pVy = new Float32Array(MAX_P);
-    const pDelay = new Float32Array(MAX_P);
-    const pLife  = new Float32Array(MAX_P);
-    const pR = new Uint8Array(MAX_P);
-    const pG = new Uint8Array(MAX_P);
-    const pB = new Uint8Array(MAX_P);
-    const pEndX = new Float32Array(MAX_P);
-    const pEndY = new Float32Array(MAX_P);
+    // Effects & Thanos State
+    // activeEffect: normal | cloak | holo | bgblur | bgdark | freeze | lag | error | blackout | ghost
+    let activeEffect = 'normal';
+    let snapState = 'visible', snapStart = 0, hasEmptyBg = false, hasGhostLoop = false;
+    let snapSensitivity = 65, dissolveDur = 3600;
+    let overlays = { crack: false, potato: false };
+    let lastLagTs = 0, lagDelay = 650, panicTimer = null, panicActive = false;
 
-    // MediaPipe Segmentation
-    let segModel = null, latestMask = null, aiBusy = false;
+    // MediaPipe AI (Segmentation + FaceMesh)
+    let segModel = null, faceModel = null, latestMask = null, aiBusy = false;
+    let centerStageOn = false, memeAiOn = false;
+    let csX = 0, csY = 0, csZoom = 1; // Smooth Center Stage state
+    let faceCenter = { x: 0.5, y: 0.4, valid: false };
+    let activeExpr = null, exprHoldUntil = 0, lastExprPop = '';
 
-    // Dual-Mic Audio Snap Detector & Auto-Mute
-    let audioCtx = null, analyser = null, freqData = null;
-    let meetingGain = null, masterAudioDest = null;
-    let micStream = null, audioSnapOn = false;
-    let rollingHighAvg = 15, lastSnapTrigger = 0;
+    // IndexedDB Custom Expression Memes
+    const memeImages = { smile: null, shock: null, sad: null, wink: null };
+    let memeUploadTarget = null, db = null;
 
-    // PeerJS & Recorder
-    let hostPeer = null, roomUrl = '';
+    // Filters & Color
+    const FILTERS = {
+      normal:  { label: 'Normal', css: '' },
+      warm:    { label: 'Warm Glow', css: 'sepia(24%) saturate(135%) brightness(105%)' },
+      cool:    { label: 'Cool Ice', css: 'hue-rotate(15deg) saturate(110%) contrast(106%)' },
+      crisp:   { label: 'Studio Crisp', css: 'contrast(118%) saturate(112%) brightness(104%)' },
+      soft:    { label: 'Soft Portrait', css: 'brightness(108%) contrast(94%) saturate(110%)' },
+      vintage: { label: 'Vintage Film', css: 'sepia(45%) contrast(112%) brightness(96%)' },
+      cinema:  { label: 'Cinema Teal', css: 'contrast(122%) saturate(125%) hue-rotate(-10deg)' },
+      noir:    { label: 'B&W Noir', css: 'grayscale(100%) contrast(128%) brightness(104%)' }
+    };
+    let activeFilter = 'normal', color = { b: 100, c: 100, s: 100 }, ringOn = false;
+
+    // Audio, Dual-Mic Snap Listener & Voice Changer
+    let audioCtx = null, masterDest = null, monitorGain = null, meetingGain = null;
+    let snapAnalyser = null, snapFreq = null, audioSnapOn = false, rollingHigh = 15, lastAudioSnap = 0;
+    let audioSources = [], voiceNodes = [], voiceFx = 'normal', monitorOn = false, badMicTimer = null;
+
+    // Teleprompter, Live Captions, Lower-Third, Recorder
+    let tpOn = false, tpRun = false, tpY = 0, ltOn = false;
+    let captionsOn = false, speechRec = null, liveCaptionText = '', captionClearT = null;
     let recorder = null, recChunks = [], isRec = false;
 
     let toastT;
@@ -724,675 +1415,157 @@
       const el = document.getElementById('toast');
       el.textContent = msg; el.classList.add('show');
       clearTimeout(toastT);
-      toastT = setTimeout(() => el.classList.remove('show'), 2600);
+      toastT = setTimeout(() => el.classList.remove('show'), 2500);
     }
 
-    function setStatus(txt, cls) {
-      document.getElementById('statusText').textContent = txt;
-      document.getElementById('statusDot').className = 'dot ' + (cls || '');
+    function setTopStatus(txt, dotCls) {
+      document.getElementById('statusLabel').textContent = txt;
+      document.getElementById('statusDot').className = 'dot ' + (dotCls || '');
     }
 
-    function getActiveVideo() {
-      if (localStream && rawVideo.readyState >= 2) return rawVideo;
-      if (remoteConnected && remoteVideo.readyState >= 2) return remoteVideo;
-      return null;
+    // ================================================================
+    // INDEXEDDB FOR PERSISTENT CUSTOM EXPRESSION MEME IMAGES
+    // ================================================================
+    function initMemeDB() {
+      if (joinRoom || !window.indexedDB) return;
+      const req = indexedDB.open('MagicCamMemesV8', 1);
+      req.onupgradeneeded = e => { e.target.result.createObjectStore('memes'); };
+      req.onsuccess = e => {
+        db = e.target.result;
+        ['smile', 'shock', 'sad', 'wink'].forEach(k => {
+          const tx = db.transaction('memes', 'readonly');
+          const g = tx.objectStore('memes').get(k);
+          g.onsuccess = () => { if (g.result) loadMemeImg(k, g.result); };
+        });
+      };
     }
 
-    // Zero-Distortion Cover Draw
-    function drawCover(tCtx, src, w, h, mirror = false) {
-      const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
-      if (!sw || !sh) return;
-      const sr = sw / sh, dr = w / h;
-      let sx = 0, sy = 0, sW = sw, sH = sh;
-      if (sr > dr) { sW = sh * dr; sx = (sw - sW) / 2; }
-      else { sH = sw / dr; sy = (sh - sH) / 2; }
-      tCtx.save();
-      if (mirror) {
-        tCtx.translate(w, 0); tCtx.scale(-1, 1);
-      }
-      tCtx.drawImage(src, sx, sy, sW, sH, 0, 0, w, h);
-      tCtx.restore();
+    function loadMemeImg(key, dataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        memeImages[key] = img;
+        const th = document.getElementById('thumb-' + key);
+        if (th) th.innerHTML = `<img src="${dataUrl}" alt="${key}" />`;
+      };
+      img.src = dataUrl;
+    }
+
+    function pickMemeFile(key) {
+      memeUploadTarget = key;
+      document.getElementById('memeFileInput').click();
+    }
+
+    document.getElementById('memeFileInput').addEventListener('change', e => {
+      const f = e.target.files[0];
+      if (!f || !memeUploadTarget) return;
+      const key = memeUploadTarget;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const url = ev.target.result;
+        loadMemeImg(key, url);
+        if (db) db.transaction('memes', 'readwrite').objectStore('memes').put(url, key);
+        toast(`Saved ${key.toUpperCase()} meme locally!`);
+      };
+      reader.readAsDataURL(f);
+      e.target.value = '';
+    });
+
+    function deleteMeme(key) {
+      memeImages[key] = null;
+      const icons = { smile: 'fa-face-smile', shock: 'fa-face-surprise', sad: 'fa-face-sad-tear', wink: 'fa-face-smile-wink' };
+      const th = document.getElementById('thumb-' + key);
+      if (th) th.innerHTML = `<i class="fa-solid ${icons[key]}"></i>`;
+      if (db) db.transaction('memes', 'readwrite').objectStore('memes').delete(key);
+      toast(`Removed ${key} meme`);
     }
 
     // ================================================================
     // AUTO HARDWARE SCAN ON LAUNCH
     // ================================================================
-    async function autoScan() {
-      if (joinPeerId) return;
+    async function autoScanHardware() {
+      if (joinRoom) return;
+      initMemeDB();
       let cams = 0;
       try {
-        const list = await navigator.mediaDevices.enumerateDevices();
-        cams = list.filter(d => d.kind === 'videoinput').length;
+        const devs = await navigator.mediaDevices.enumerateDevices();
+        cams = devs.filter(d => d.kind === 'videoinput').length;
       } catch {}
 
       document.getElementById('hwActions').style.display = 'grid';
-      initPeerHost(); // Pre-generate QR so it's always ready
+      initPeerHost();
 
       if (cams === 0) {
         document.getElementById('hwBadge').innerHTML = '<i class="fa-solid fa-mobile-screen" style="color:var(--cyan);"></i> No PC Webcam Detected';
-        document.getElementById('hwTitle').textContent = 'Link Your Phone via QR';
-        document.getElementById('hwDesc').textContent = 'Scan this QR code with your phone to stream HD Camera + Snap Microphone to your PC.';
+        document.getElementById('hwTitle').textContent = 'Connect Mobile / Other Device';
+        document.getElementById('hwDesc').textContent = 'Scan QR with up to 6 phones. Control Flip, 4K Resolution, Lenses & Zoom right from your PC!';
         document.getElementById('welcomeQrWrap').classList.add('show');
         document.getElementById('hwLocalBtn').innerHTML = '<i class="fa-solid fa-rotate"></i> Retry PC Cam';
         document.getElementById('hwQrBtn').innerHTML = '<i class="fa-solid fa-arrow-right"></i> Open Studio';
       } else {
         document.getElementById('hwBadge').innerHTML = `<i class="fa-solid fa-circle-check" style="color:var(--green);"></i> ${cams} Camera${cams > 1 ? 's' : ''} Ready`;
-        document.getElementById('hwTitle').textContent = 'Thanos Snap Vanish';
-        document.getElementById('hwDesc').textContent = 'Real-color 9,000-pixel dust disintegration triggered by a real finger snap with Dual-Mic Auto-Mute.';
+        document.getElementById('hwTitle').textContent = 'MagicCam AI Studio V8';
+        document.getElementById('hwDesc').textContent = 'OBS Multi-Phone Switcher, PC-to-Phone Remote Control, Thanos 9K Dust Vanish, Face Memes & Voice Changer.';
         document.getElementById('hwLocalBtn').classList.add('primary');
         document.getElementById('hwQrBtn').classList.remove('primary');
       }
     }
-    window.addEventListener('DOMContentLoaded', autoScan);
+    window.addEventListener('DOMContentLoaded', autoScanHardware);
 
     // ================================================================
-    // CAMERA, PEERJS & MEDIAPIPE INITIALIZATION
+    // CANVAS SIZING, ASPECT RATIO & LAYOUTS
     // ================================================================
-    function launchLocal() { document.getElementById('welcomeScreen').classList.add('hidden'); startLocalCamera(); }
-    function launchQrOnly() { document.getElementById('welcomeScreen').classList.add('hidden'); startEngine(); toggleDrawer('qr'); }
-
-    async function startLocalCamera() {
-      try {
-        if (localStream) localStream.getTracks().forEach(t => t.stop());
-        localStream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
-        });
-        rawVideo.srcObject = localStream;
-        await rawVideo.play();
-        document.getElementById('welcomeScreen').classList.add('hidden');
-        setStatus('LIVE', 'live');
-        toast('Camera Ready — Step 1: Tap Save Room');
-        startEngine();
-      } catch {
-        toast('No local camera found — Scan QR with your phone');
-        toggleDrawer('qr');
-      }
-    }
-
-    function initPeerHost() {
-      if (hostPeer && !hostPeer.destroyed) return;
-      const rid = 'snap-' + Math.random().toString(36).substring(2, 9);
-      hostPeer = new Peer(rid, PEER_CFG);
-
-      hostPeer.on('open', id => {
-        roomUrl = `${window.location.origin}${window.location.pathname}?join=${id}`;
-        ['welcomeQr', 'drawerQr'].forEach(elId => {
-          const el = document.getElementById(elId);
-          if (!el) return;
-          el.innerHTML = '';
-          new QRCode(el, { text: roomUrl, width: 164, height: 164 });
-        });
-      });
-
-      hostPeer.on('call', call => {
-        call.answer();
-        call.on('stream', stream => {
-          remoteVideo.srcObject = stream;
-          remoteVideo.play();
-          remoteConnected = true;
-          isMirrored = false;
-          document.getElementById('welcomeScreen').classList.add('hidden');
-          setStatus('PHONE LIVE', 'live');
-          startEngine();
-
-          // Automatically attach phone's microphone to Dual-Mic Snap Listener!
-          if (stream.getAudioTracks().length > 0) {
-            setupDualMicAudio(stream);
-            toast('Phone Video & Snap Mic Connected!');
-          } else {
-            toast('Phone Camera Connected!');
-          }
-        });
-      });
-    }
-
-    function copyQrLink() {
-      if (!roomUrl) return;
-      navigator.clipboard.writeText(roomUrl);
-      toast('Wireless camera link copied');
-    }
-
-    function initMediaPipe() {
-      if (segModel || !window.SelfieSegmentation) return;
-      segModel = new SelfieSegmentation({
-        locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${f}`
-      });
-      segModel.setOptions({ modelSelection: 1 });
-      segModel.onResults(res => { latestMask = res.segmentationMask; });
-    }
-
-    function startEngine() {
-      if (engineRunning) return;
-      engineRunning = true;
-      initMediaPipe();
-      requestAnimationFrame(renderLoop);
-      aiLoop();
-    }
-
-    async function aiLoop() {
-      const v = getActiveVideo();
-      if (v && segModel && !aiBusy) {
-        aiBusy = true;
-        try { await segModel.send({ image: v }); } catch {}
-        aiBusy = false;
-      }
-      setTimeout(aiLoop, 45);
-    }
-
-    // ================================================================
-    // DUAL-MIC AUDIO SNAP DETECTOR + AUTO-MUTE ENGINE
-    // ================================================================
-    function updateMeetingMicUI(state) {
-      const pill = document.getElementById('meetingMicPill');
-      const icon = document.getElementById('meetingMicIcon');
-      const txt  = document.getElementById('meetingMicText');
-
-      if (state === 'off') {
-        pill.className = 'mic-pill';
-        icon.className = 'fa-solid fa-microphone-slash';
-        txt.textContent = 'MIC OFF';
-      } else if (state === 'live') {
-        pill.className = 'mic-pill active';
-        icon.className = 'fa-solid fa-microphone';
-        txt.textContent = 'MEETING MIC: LIVE';
-      } else if (state === 'muted') {
-        pill.className = 'mic-pill muted';
-        icon.className = 'fa-solid fa-microphone-slash';
-        txt.textContent = 'AUTO-MUTED (SNAP AWAKE)';
-      }
-    }
-
-    function setupDualMicAudio(stream) {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        masterAudioDest = audioCtx.createMediaStreamDestination();
-      }
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-
-      // Path 1: Main Meeting Mic (Auto-Mutes to gain=0 when vanished)
-      const mainSource = audioCtx.createMediaStreamSource(stream);
-      meetingGain = audioCtx.createGain();
-      meetingGain.gain.value = (snapState === 'vanished' || snapState === 'dissolving') ? 0 : 1;
-      mainSource.connect(meetingGain);
-      meetingGain.connect(masterAudioDest);
-
-      // Path 2: Cloned Secret Snap Listener (NEVER mutes so you can snap back!)
-      const clonedTrack = stream.getAudioTracks()[0].clone();
-      const cloneStream = new MediaStream([clonedTrack]);
-      const snapSource = audioCtx.createMediaStreamSource(cloneStream);
-
-      // High-pass filter at 1800Hz isolates sharp finger snaps & rejects voice/bass
-      const hp = audioCtx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = 1800;
-
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 1024;
-      analyser.smoothingTimeConstant = 0.15;
-      freqData = new Uint8Array(analyser.frequencyBinCount);
-
-      snapSource.connect(hp);
-      hp.connect(analyser);
-
-      audioSnapOn = true;
-      const btn = document.getElementById('audioSnapQuickBtn');
-      btn.classList.add('green');
-      btn.innerHTML = '<i class="fa-solid fa-ear-listen"></i> 2. Audio Snap: ON';
-      updateMeetingMicUI(meetingGain.gain.value > 0 ? 'live' : 'muted');
-    }
-
-    async function toggleAudioSnapListener() {
-      const btn = document.getElementById('audioSnapQuickBtn');
-      if (audioSnapOn) {
-        audioSnapOn = false;
-        btn.classList.remove('green');
-        btn.innerHTML = '<i class="fa-solid fa-ear-listen"></i> 2. Audio Snap: OFF';
-        document.getElementById('snapMeterFill').style.width = '0%';
-        updateMeetingMicUI('off');
-        toast('Audio Snap Listener OFF');
-        return;
-      }
-
-      try {
-        if (!micStream) {
-          micStream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-          });
-        }
-        setupDualMicAudio(micStream);
-        toast('Audio Snap Active! Snap your fingers near the mic.');
-      } catch {
-        toast('Allow Microphone Permission to detect finger snaps!');
-      }
-    }
-
-    function checkAudioSnap(now) {
-      if (!audioSnapOn || !analyser || !freqData) return;
-      analyser.getByteFrequencyData(freqData);
-
-      // Sample Rate ~48kHz -> bin ~46.8Hz. Finger snap energy peaks strongly at 2.2kHz - 6.5kHz (bins 47..140)
-      let highSum = 0;
-      for (let i = 45; i < 145; i++) highSum += freqData[i];
-      const highEnergy = highSum / 100;
-
-      let lowSum = 0;
-      for (let i = 3; i < 20; i++) lowSum += freqData[i];
-      const lowEnergy = lowSum / 17;
-
-      // Update live UI meter
-      const pct = Math.min(100, Math.round((highEnergy / 110) * 100));
-      document.getElementById('snapMeterFill').style.width = pct + '%';
-
-      // Sensitivity mapping: higher sensitivity = lower threshold
-      const threshold = 112 - snapSensitivity; // ~17..87
-      const spikeRatio = highEnergy / Math.max(8, rollingHighAvg);
-
-      // Sharp impulsive snap spike: loud in high-mids, sudden jump, not just loud bass/voice
-      if (highEnergy > threshold && spikeRatio > 2.25 && highEnergy > lowEnergy * 0.95) {
-        if (now - lastSnapTrigger > 1600) {
-          lastSnapTrigger = now;
-          triggerSnapEffect();
-        }
-      }
-
-      // Smoothly track ambient room noise floor
-      rollingHighAvg = rollingHighAvg * 0.92 + highEnergy * 0.08;
-    }
-
-    // Subtle Synthesized Cinematic Snap Whoosh Sound
-    function playDustWhoosh(isVanish) {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const dur = isVanish ? 1.4 : 1.0;
-        const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1);
-
-        const src = audioCtx.createBufferSource();
-        src.buffer = buf;
-
-        const bp = audioCtx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.Q.value = 1.8;
-        const t = audioCtx.currentTime;
-        bp.frequency.setValueAtTime(isVanish ? 1800 : 400, t);
-        bp.frequency.exponentialRampToValueAtTime(isVanish ? 350 : 2200, t + dur);
-
-        const g = audioCtx.createGain();
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(0.18, t + 0.12);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
-        src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
-        src.start();
-      } catch {}
-    }
-
-    // ================================================================
-    // STEP 1: CAPTURE CLEAN EMPTY ROOM (3s COUNTDOWN)
-    // ================================================================
-    function captureEmptyRoom() {
-      const v = getActiveVideo();
-      if (!v) return toast('Start a camera or connect your phone first');
-
-      const cd = document.getElementById('cdOverlay');
-      const num = document.getElementById('cdNum');
-      cd.classList.add('show');
-      let c = 3; num.textContent = c;
-
-      const timer = setInterval(() => {
-        c--;
-        if (c <= 0) {
-          clearInterval(timer);
-          cd.classList.remove('show');
-          const m = (v === rawVideo) ? isMirrored : false;
-          drawCover(emptyBgCtx, v, 1280, 720, m);
-          drawCover(emptySmallCtx, v, PW, PH, m);
-          hasEmptyRoom = true;
-          const btn = document.getElementById('saveBgQuickBtn');
-          btn.classList.add('primary');
-          btn.innerHTML = '<i class="fa-solid fa-check"></i> Room Saved';
-          toast('Empty room locked! Step back in & Snap your fingers!');
-        } else {
-          num.textContent = c;
-        }
-      }, 1000);
-    }
-
-    // ================================================================
-    // STEP 2: GENERATE ~9,000 REAL-COLOR PIXEL DUST PARTICLES
-    // ================================================================
-    function buildRealPixelDust() {
-      const v = getActiveVideo();
-      if (!v) return 0;
-      const m = (v === rawVideo) ? isMirrored : false;
-
-      // Capture exact current frame at 640x360
-      drawCover(snapFrameCtx, v, PW, PH, m);
-      const framePixels = snapFrameCtx.getImageData(0, 0, PW, PH).data;
-      const bgPixels = emptySmallCtx.getImageData(0, 0, PW, PH).data;
-
-      let maskPixels = null;
-      if (latestMask) {
-        drawCover(maskSmallCtx, latestMask, PW, PH, m);
-        maskPixels = maskSmallCtx.getImageData(0, 0, PW, PH).data;
-      }
-
-      pCount = 0;
-      const step = particleStep; // 2 gives ~8,000–11,000 real body pixels
-
-      for (let y = 0; y < PH; y += step) {
-        for (let x = 0; x < PW; x += step) {
-          if (pCount >= MAX_P) break;
-          const idx = (y * PW + x) * 4;
-
-          // Determine if pixel belongs to the real person
-          let isPerson = false;
-          if (maskPixels) {
-            isPerson = maskPixels[idx] > 125;
-          } else {
-            // Fallback color difference if MediaPipe hasn't finished downloading yet
-            const diff = Math.abs(framePixels[idx] - bgPixels[idx])
-                       + Math.abs(framePixels[idx + 1] - bgPixels[idx + 1])
-                       + Math.abs(framePixels[idx + 2] - bgPixels[idx + 2]);
-            isPerson = diff > 62;
-          }
-
-          if (!isPerson) continue;
-
-          const i = pCount++;
-          pOx[i] = x;
-          pOy[i] = y;
-          pX[i]  = x;
-          pY[i]  = y;
-
-          // Real color of shirt, skin, hair
-          pR[i] = framePixels[idx];
-          pG[i] = framePixels[idx + 1];
-          pB[i] = framePixels[idx + 2];
-
-          // Organic Thanos disintegration wave: top-right dissolves slightly earlier with turbulent drift
-          const wave = ((PW - x) / PW) * 0.45 + (y / PH) * 0.25 + Math.random() * 0.30;
-          pDelay[i] = wave * (dissolveDuration * 0.48);
-          pLife[i]  = dissolveDuration * (0.42 + Math.random() * 0.32);
-
-          // Drift velocity (upward & right like Thanos snap wind)
-          pVx[i] = (0.7 + Math.random() * 2.4) * windSpeed;
-          pVy[i] = (-0.5 - Math.random() * 1.9) * windSpeed;
-
-          // Precompute resting dust position for reverse reassembly
-          const tSec = pLife[i] / 16.6;
-          pEndX[i] = x + pVx[i] * tSec * 0.72;
-          pEndY[i] = y + pVy[i] * tSec * 0.72;
-        }
-      }
-
-      const tag = document.getElementById('particleCountTag');
-      tag.textContent = `${pCount.toLocaleString()} DUST`;
-      tag.style.display = 'inline';
-      return pCount;
-    }
-
-    // Trigger Snap (Vanish <-> Reassemble)
-    function triggerSnapEffect() {
-      const v = getActiveVideo();
-      if (!v) return toast('Start camera first');
-      if (!hasEmptyRoom) {
-        toast('First tap "1. Save Room" & step aside for 3 seconds!');
-        return;
-      }
-
-      extraMode = 'none';
-      syncExtraButtons();
-
-      // Subtle camera flash
-      const flash = document.getElementById('snapFlash');
-      flash.classList.add('boom');
-      setTimeout(() => flash.classList.remove('boom'), 80);
-
-      if (snapState === 'visible' || snapState === 'reassembling') {
-        const count = buildRealPixelDust();
-        if (count < 50) {
-          toast('Step into camera view so AI can scan your body!');
-          return;
-        }
-        snapState = 'dissolving';
-        stateStartTime = performance.now();
-        playDustWhoosh(true);
-
-        // Dual-Mic Auto-Mute: Mute meeting audio smoothly while secret snap listener stays awake!
-        if (meetingGain && audioCtx) {
-          meetingGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
-          updateMeetingMicUI('muted');
-        }
-
-        setStatus('DISINTEGRATING', 'vanish');
-        document.getElementById('manualSnapBtn').innerHTML = '<i class="fa-solid fa-rotate-left"></i> Snap Back';
+    function syncBuffers() {
+      let w, h;
+      if (aspectMode === 'auto') {
+        const r = window.innerWidth / window.innerHeight;
+        if (r >= 1) { w = 1920; h = Math.round(1920 / r); }
+        else { h = 1920; w = Math.round(1920 * r); }
+        canvas.classList.remove('framed');
+        document.getElementById('resTelemetry').textContent = `FULL · ${w}×${h}`;
       } else {
-        // Reassemble particles in reverse!
-        snapState = 'reassembling';
-        stateStartTime = performance.now();
-        playDustWhoosh(false);
-
-        // Unmute meeting mic automatically on return!
-        if (meetingGain && audioCtx) {
-          meetingGain.gain.setTargetAtTime(1, audioCtx.currentTime, 0.12);
-          updateMeetingMicUI('live');
-        }
-
-        setStatus('REASSEMBLING', 'vanish');
-        document.getElementById('manualSnapBtn').innerHTML = '<i class="fa-solid fa-hand-sparkles"></i> Snap Now';
+        const m = { '9:16': [1080, 1920], '16:9': [1920, 1080], '4:3': [1440, 1080], '1:1': [1080, 1080] };
+        [w, h] = m[aspectMode];
+        canvas.classList.add('framed');
+        document.getElementById('resTelemetry').textContent = `${aspectMode} · ${w}×${h}`;
       }
+      [canvas, emptyBgCanvas, personCanvas, blurCanvas, freezeCanvas, prevSceneCanvas].forEach(c => { c.width = w; c.height = h; });
     }
+    window.addEventListener('resize', () => { if (aspectMode === 'auto' && !isRec) syncBuffers(); });
+    syncBuffers();
 
-    // ================================================================
-    // RENDER 9,000+ REAL-COLOR PARTICLES INTO TYPED IMAGEDATA BUFFER
-    // ================================================================
-    function drawParticlesDissolve(elapsed) {
-      const buf = dustImgData.data;
-      buf.fill(0); // Ultra-fast clear
-
-      let stillAlive = 0;
-      const block = particleStep >= 3 ? 3 : 2;
-
-      for (let i = 0; i < pCount; i++) {
-        const d = pDelay[i];
-        let x, y, alpha;
-
-        if (elapsed < d) {
-          // Still attached to body silhouette before breaking away
-          x = pOx[i];
-          y = pOy[i];
-          alpha = 255;
-          stillAlive++;
-        } else {
-          const t = (elapsed - d) / pLife[i];
-          if (t >= 1) continue;
-          stillAlive++;
-
-          const ease = t * t; // Accelerates smoothly into the wind
-          const curl = Math.sin(t * 7 + i * 0.05) * 9 * t;
-          x = pOx[i] + pVx[i] * (t * 95) + curl;
-          y = pOy[i] + pVy[i] * (t * 95) - ease * 18;
-          alpha = Math.floor((1 - t * t) * 255);
-        }
-
-        const ix = x | 0, iy = y | 0;
-        if (ix < 0 || ix >= PW - block || iy < 0 || iy >= PH - block) continue;
-
-        const r = pR[i], g = pG[i], b = pB[i];
-        for (let by = 0; by < block; by++) {
-          let rowOff = ((iy + by) * PW + ix) * 4;
-          for (let bx = 0; bx < block; bx++) {
-            buf[rowOff]     = r;
-            buf[rowOff + 1] = g;
-            buf[rowOff + 2] = b;
-            buf[rowOff + 3] = alpha;
-            rowOff += 4;
-          }
-        }
-      }
-
-      dustCtx.putImageData(dustImgData, 0, 0);
-      return stillAlive;
+    function setAspect(m, btn) {
+      if (isRec) return toast('Stop recording first');
+      aspectMode = m; syncBuffers();
+      btn.parentElement.querySelectorAll('.g-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
     }
-
-    function drawParticlesReassemble(elapsed) {
-      const buf = dustImgData.data;
-      buf.fill(0);
-
-      const totalDur = 2100;
-      const block = particleStep >= 3 ? 3 : 2;
-      let done = true;
-
-      for (let i = 0; i < pCount; i++) {
-        const delayNorm = (pDelay[i] / (dissolveDuration * 0.48)) * 550;
-        const localT = (elapsed - delayNorm) / (totalDur - 550);
-        if (localT < 1) done = false;
-        if (localT <= 0) continue;
-
-        const t = Math.min(1, localT);
-        // Smooth easeOutCubic pulling dust backwards into body
-        const inv = 1 - t;
-        const ease = 1 - inv * inv * inv;
-
-        const x = pEndX[i] + (pOx[i] - pEndX[i]) * ease;
-        const y = pEndY[i] + (pOy[i] - pEndY[i]) * ease;
-        const alpha = Math.floor(Math.min(1, t * 1.4) * 255);
-
-        const ix = x | 0, iy = y | 0;
-        if (ix < 0 || ix >= PW - block || iy < 0 || iy >= PH - block) continue;
-
-        const r = pR[i], g = pG[i], b = pB[i];
-        for (let by = 0; by < block; by++) {
-          let rowOff = ((iy + by) * PW + ix) * 4;
-          for (let bx = 0; bx < block; bx++) {
-            buf[rowOff]     = r;
-            buf[rowOff + 1] = g;
-            buf[rowOff + 2] = b;
-            buf[rowOff + 3] = alpha;
-            rowOff += 4;
-          }
-        }
-      }
-
-      dustCtx.putImageData(dustImgData, 0, 0);
-      return done;
+    function setStageScale(v) {
+      document.getElementById('scaleVal').textContent = v + '%';
+      document.getElementById('canvasShell').style.transform = `scale(${v / 100})`;
     }
-
-    // ================================================================
-    // MAIN 60FPS RENDER LOOP
-    // ================================================================
-    function renderLoop(now) {
-      checkAudioSnap(now);
-
-      const w = canvas.width, h = canvas.height;
-      const v = getActiveVideo();
-
-      if (!v) {
-        ctx.fillStyle = '#030407'; ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        ctx.font = '500 22px "Plus Jakarta Sans", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Waiting for camera... Tap QR icon below to link your phone', w / 2, h / 2);
-        requestAnimationFrame(renderLoop);
-        return;
-      }
-
-      const m = (v === rawVideo) ? isMirrored : false;
-
-      // Extra Quick Modes (Freeze, Lag, Body Cloak)
-      if (extraMode === 'freeze') {
-        ctx.drawImage(freezeCanvas, 0, 0, w, h);
-        requestAnimationFrame(renderLoop);
-        return;
-      }
-      if (extraMode === 'lag') {
-        if (now - lastLagTime > 650) {
-          drawCover(freezeCtx, v, w, h, m);
-          lastLagTime = now;
-        }
-        ctx.drawImage(freezeCanvas, 0, 0, w, h);
-        ctx.save();
-        ctx.fillStyle = 'rgba(0,0,0,0.72)';
-        ctx.beginPath(); ctx.roundRect(w/2 - 130, h/2 - 24, 260, 48, 14); ctx.fill();
-        ctx.fillStyle = '#ffd60a'; ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('Reconnecting' + '.'.repeat(Math.floor(now / 380) % 4), w / 2, h / 2);
-        ctx.restore();
-        requestAnimationFrame(renderLoop);
-        return;
-      }
-      if (extraMode === 'cloak' && latestMask) {
-        drawCover(ctx, v, w, h, m);
-        blurCtx.save(); blurCtx.filter = 'blur(30px) brightness(112%)';
-        drawCover(blurCtx, v, w, h, m); blurCtx.restore();
-        personCtx.clearRect(0, 0, w, h);
-        drawCover(personCtx, latestMask, w, h, m);
-        personCtx.globalCompositeOperation = 'source-in';
-        personCtx.drawImage(blurCanvas, 0, 0, w, h);
-        personCtx.globalCompositeOperation = 'source-over';
-        ctx.drawImage(personCanvas, 0, 0, w, h);
-        requestAnimationFrame(renderLoop);
-        return;
-      }
-
-      // SNAP STATE MACHINE
-      if (snapState === 'visible') {
-        drawCover(ctx, v, w, h, m);
-      }
-      else if (snapState === 'dissolving') {
-        // Draw clean empty room behind the disintegrating pixels
-        ctx.drawImage(emptyBgCanvas, 0, 0, w, h);
-        const alive = drawParticlesDissolve(now - stateStartTime);
-        ctx.drawImage(dustCanvas, 0, 0, w, h);
-
-        if (alive === 0) {
-          snapState = 'vanished';
-          setStatus('INVISIBLE', 'vanish');
-        }
-      }
-      else if (snapState === 'vanished') {
-        // Keep room LIVE around the edges & replace ONLY the scanned person with the clean room!
-        if (latestMask) {
-          drawCover(ctx, v, w, h, m);
-          personCtx.clearRect(0, 0, w, h);
-          drawCover(personCtx, latestMask, w, h, m);
-          personCtx.globalCompositeOperation = 'source-in';
-          personCtx.drawImage(emptyBgCanvas, 0, 0, w, h);
-          personCtx.globalCompositeOperation = 'source-over';
-          ctx.drawImage(personCanvas, 0, 0, w, h);
-        } else {
-          ctx.drawImage(emptyBgCanvas, 0, 0, w, h);
-        }
-      }
-      else if (snapState === 'reassembling') {
-        ctx.drawImage(emptyBgCanvas, 0, 0, w, h);
-        const done = drawParticlesReassemble(now - stateStartTime);
-        ctx.drawImage(dustCanvas, 0, 0, w, h);
-
-        if (done) {
-          snapState = 'visible';
-          setStatus('LIVE', 'live');
-          document.getElementById('particleCountTag').style.display = 'none';
-        }
-      }
-
-      requestAnimationFrame(renderLoop);
+    function setLayout(m) {
+      layout = m;
+      if (m === 'loom') ensureAI(true, false);
+      ['single', 'pip', 'split', 'grid', 'loom'].forEach(k => document.getElementById('lay-' + k).classList.toggle('active', k === m));
     }
+    function setTransition(t) {
+      transitionMode = t;
+      document.getElementById('tr-cut').classList.toggle('active', t === 'cut');
+      document.getElementById('tr-fade').classList.toggle('active', t === 'fade');
+    }
+    function setPipSize(v) { pipRect.w = v / 100; document.getElementById('pipVal').textContent = v + '%'; }
 
-    // ================================================================
-    // UI CONTROLS, TUNING & RECORDER
-    // ================================================================
+    // Drawer Controller
     const TITLES = {
-      snap: '<i class="fa-solid fa-wand-magic-sparkles"></i> Thanos Dust Engine',
-      modes: '<i class="fa-solid fa-ghost"></i> Quick Tricks & Dual-Mic',
-      qr: '<i class="fa-solid fa-qrcode"></i> Wireless Phone Link'
+      cams: '<i class="fa-solid fa-qrcode"></i> OBS Multi-Cam & Remote',
+      ptz: '<i class="fa-solid fa-arrows-up-down-left-right"></i> 360° PTZ & Stage Size',
+      ai: '<i class="fa-solid fa-ghost"></i> Thanos 9K Dust & AI',
+      escapes: '<i class="fa-solid fa-bolt"></i> Meeting Escapes & Pranks',
+      audio: '<i class="fa-solid fa-microphone-lines"></i> Voice Changer & SFX',
+      filters: '<i class="fa-solid fa-wand-magic-sparkles"></i> Filters & Color',
+      meeting: '<i class="fa-solid fa-scroll"></i> Teleprompter & Captions'
     };
     let openDrawerKey = null;
-
     function toggleDrawer(key, btn) {
       const d = document.getElementById('drawer');
       if (openDrawerKey === key) { closeDrawer(); return; }
@@ -1405,94 +1578,1246 @@
       if (t) t.classList.add('active');
       d.classList.add('open');
     }
-
     function closeDrawer() {
       openDrawerKey = null;
       document.getElementById('drawer').classList.remove('open');
       document.querySelectorAll('.dock-btn[data-drawer]').forEach(b => b.classList.remove('active'));
     }
-
-    function toggleCleanView() {
-      document.body.classList.toggle('clean-view');
-      if (document.body.classList.contains('clean-view')) closeDrawer();
+    function toggleCleanView() { document.body.classList.toggle('clean-view'); if (document.body.classList.contains('clean-view')) closeDrawer(); }
+    function toggleRingLight() {
+      ringOn = !ringOn;
+      document.getElementById('ringLight').classList.toggle('on', ringOn);
+      document.getElementById('ringBtn').classList.toggle('active', ringOn);
     }
 
-    function toggleMirror() {
-      isMirrored = !isMirrored;
-      document.getElementById('mirrorTopBtn').classList.toggle('active', isMirrored);
+    // ================================================================
+    // OBS MULTI-CAM HUB + SCREEN SHARE + MP4 + PC REMOTE CONTROL
+    // ================================================================
+    function launchLocal() { document.getElementById('welcomeScreen').classList.add('hidden'); addLocalCam(); }
+    function launchQrHub() { document.getElementById('welcomeScreen').classList.add('hidden'); startEngine(); toggleDrawer('cams'); openQrHost(); }
+    function launchScreenOnly() { document.getElementById('welcomeScreen').classList.add('hidden'); startScreenShare(); }
+
+    function registerSource(src) {
+      cameras.push(src);
+      if (!activeCamId) activeCamId = src.id;
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      syncEffectButtons();
+      refreshCamUI();
+      syncPtzAndRemoteUI();
+      startEngine();
     }
 
-    function updateSnapTuning() {
-      snapSensitivity = parseInt(document.getElementById('slSens').value, 10);
-      dissolveDuration = parseFloat(document.getElementById('slDur').value) * 1000;
-      windSpeed = parseFloat(document.getElementById('slWind').value);
-      const densLevel = parseInt(document.getElementById('slDens').value, 10);
-
-      document.getElementById('sensVal').textContent = snapSensitivity + '%';
-      document.getElementById('durVal').textContent = (dissolveDuration / 1000).toFixed(1) + 's';
-      document.getElementById('windVal').textContent = windSpeed.toFixed(1) + 'x';
-
-      if (densLevel === 1) { particleStep = 3; document.getElementById('densVal').textContent = 'Fast (~4.5K)'; }
-      else if (densLevel === 2) { particleStep = 2; document.getElementById('densVal').textContent = 'High (~9K)'; }
-      else { particleStep = 1; document.getElementById('densVal').textContent = 'Ultra (~16K)'; }
+    function cutToSource(id) {
+      if (activeCamId === id) return;
+      if (transitionMode === 'fade') {
+        prevSceneCtx.drawImage(canvas, 0, 0);
+        fadeAlpha = 1.0;
+      }
+      activeCamId = id;
+      refreshCamUI();
+      syncPtzAndRemoteUI();
     }
 
-    function syncExtraButtons() {
-      ['cloak', 'freeze', 'lag'].forEach(k => {
-        document.getElementById('mode-' + k).classList.toggle('active', extraMode === k);
+    function removeSource(id, e) {
+      if (e) e.stopPropagation();
+      const idx = cameras.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      const c = cameras[idx];
+      if (c.call) c.call.close();
+      if (c.conn) c.conn.close();
+      if (c.stream) c.stream.getTracks().forEach(t => t.stop());
+      if (c.type === 'phone' && c.video) c.video.remove();
+      cameras.splice(idx, 1);
+      audioSources = audioSources.filter(a => a.id !== id);
+      rebuildAudioGraph();
+      if (activeCamId === id) activeCamId = cameras[0] ? cameras[0].id : null;
+      refreshCamUI();
+      syncPtzAndRemoteUI();
+    }
+
+    function getActiveCam() { return cameras.find(c => c.id === activeCamId) || cameras[0] || null; }
+
+    function refreshCamUI() {
+      const n = cameras.length;
+      document.getElementById('camCountLbl').textContent = `${n} Live`;
+      const b = document.getElementById('camBadge');
+      b.textContent = n; b.classList.toggle('show', n > 0);
+
+      const list = document.getElementById('drawerCamList');
+      if (n === 0) list.innerHTML = `<div style="font-size:11px;color:var(--muted);text-align:center;padding:8px 0;">No sources connected yet.</div>`;
+      else {
+        list.innerHTML = '';
+        cameras.forEach(c => {
+          const icon = c.type === 'phone' ? 'fa-mobile-screen' : c.type === 'screen' ? 'fa-desktop' : c.type === 'mp4' ? 'fa-film' : 'fa-laptop';
+          const row = document.createElement('div');
+          row.className = 'cam-row' + (c.id === activeCamId ? ' active' : '');
+          row.onclick = () => cutToSource(c.id);
+          row.innerHTML = `
+            <div style="display:flex;align-items:center;gap:9px;">
+              <i class="fa-solid ${icon}" style="color:${c.id === activeCamId ? 'var(--cyan)' : 'var(--muted)'};"></i>
+              <div>
+                <strong>${c.name}</strong>
+                <span>${c.id === activeCamId ? 'PROGRAM LIVE' : 'STANDBY'} · ${c.rotation}° · ${c.zoom.toFixed(1)}x</span>
+              </div>
+            </div>
+            <button class="cam-del"><i class="fa-solid fa-trash-can"></i></button>
+          `;
+          row.querySelector('.cam-del').onclick = ev => removeSource(c.id, ev);
+          list.appendChild(row);
+        });
+      }
+
+      const strip = document.getElementById('switcherStrip');
+      strip.classList.toggle('show', n >= 2);
+      strip.innerHTML = '';
+      cameras.forEach((c, i) => {
+        const chip = document.createElement('button');
+        chip.className = 'cut-chip' + (c.id === activeCamId ? ' active' : '');
+        chip.onclick = () => cutToSource(c.id);
+        chip.innerHTML = `${c.id === activeCamId ? '<span class="pip-dot"></span>' : ''}<span>${i + 1}. ${c.name}</span>`;
+        strip.appendChild(chip);
       });
     }
 
-    function toggleExtraMode(m) {
-      const v = getActiveVideo();
-      if (!v) return toast('Start camera first');
-      if (extraMode === m) { extraMode = 'none'; setStatus('LIVE', 'live'); }
-      else {
-        if (m === 'freeze') drawCover(freezeCtx, v, 1280, 720, v === rawVideo ? isMirrored : false);
-        extraMode = m;
-        setStatus(m.toUpperCase(), 'vanish');
+    async function addLocalCam() {
+      if (cameras.some(c => c.type === 'local')) return toast('Local camera already live');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        const v = document.getElementById('localVideo');
+        v.srcObject = stream; await v.play();
+        registerSource({ id: 'local', name: 'Local Cam', type: 'local', video: v, stream, rotation: 0, flipX: true, flipY: false, zoom: 1, panX: 0, panY: 0, fit: 'cover', presets: {} });
+        toast('Local Camera Live');
+      } catch {
+        toast('No webcam found — Scan QR with your phone');
+        toggleDrawer('cams'); openQrHost();
       }
-      syncExtraButtons();
     }
 
-    function resetNormal() {
-      extraMode = 'none'; snapState = 'visible';
-      syncExtraButtons();
-      setStatus('LIVE', 'live');
-      if (meetingGain && audioCtx) {
-        meetingGain.gain.setTargetAtTime(1, audioCtx.currentTime, 0.08);
-        updateMeetingMicUI('live');
+    async function startScreenShare() {
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: true });
+        const v = document.getElementById('screenVideo');
+        v.srcObject = stream; await v.play();
+        const id = 'screen-' + Date.now();
+        stream.getVideoTracks()[0].onended = () => removeSource(id);
+        registerSource({ id, name: 'Screen Share', type: 'screen', video: v, stream, rotation: 0, flipX: false, flipY: false, zoom: 1, panX: 0, panY: 0, fit: 'contain', presets: {} });
+        if (stream.getAudioTracks().length > 0) attachAudioStream(id, stream);
+        cutToSource(id);
+        toast('Screen Share Live! Try Loom Mode for AI Body overlay.');
+      } catch { toast('Screen Share cancelled'); }
+    }
+
+    document.getElementById('mp4FileInput').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      mp4Video.src = URL.createObjectURL(f);
+      await mp4Video.play();
+      const id = 'mp4-' + Date.now();
+      registerSource({ id, name: 'MP4 Cam', type: 'mp4', video: mp4Video, stream: null, rotation: 0, flipX: false, flipY: false, zoom: 1, panX: 0, panY: 0, fit: 'cover', presets: {} });
+      try {
+        const ms = mp4Video.captureStream ? mp4Video.captureStream() : null;
+        if (ms && ms.getAudioTracks().length > 0) attachAudioStream(id, ms);
+      } catch {}
+      cutToSource(id);
+      toast('MP4 Fake Cam Playing Live!');
+      e.target.value = '';
+    });
+
+    // PEERJS MULTI-PHONE HOST + REMOTE DATACHANNEL
+    function openQrHost() { document.getElementById('drawerQrBox').classList.add('show'); initPeerHost(); }
+    function renderQRs(link) {
+      ['welcomeQr', 'drawerQr'].forEach(id => {
+        const el = document.getElementById(id); if (!el) return;
+        el.innerHTML = ''; new QRCode(el, { text: link, width: 162, height: 162 });
+      });
+    }
+
+    function initPeerHost() {
+      if (hostPeer && !hostPeer.destroyed) { if (roomLink) renderQRs(roomLink); return; }
+      const rid = 'mc8-' + Math.random().toString(36).substring(2, 9);
+      hostPeer = new Peer(rid, PEER_CFG);
+
+      hostPeer.on('open', id => {
+        roomLink = `${window.location.origin}${window.location.pathname}?join=${id}`;
+        renderQRs(roomLink);
+      });
+
+      hostPeer.on('connection', conn => {
+        pendingConns[conn.peer] = conn;
+        const cam = cameras.find(c => c.id === conn.peer);
+        if (cam) bindPhoneDataConn(cam, conn);
+        conn.on('data', data => {
+          const target = cameras.find(c => c.id === conn.peer);
+          if (target && data.type === 'state') {
+            target.remoteState = data;
+            if (activeCamId === target.id) syncPtzAndRemoteUI();
+          }
+        });
+      });
+
+      hostPeer.on('call', call => {
+        if (cameras.filter(c => c.type === 'phone').length >= 6) { call.close(); return; }
+        call.answer();
+        call.on('stream', stream => {
+          if (cameras.some(c => c.id === call.peer)) return;
+          phoneIdx++;
+          const customName = (call.metadata && call.metadata.name) ? call.metadata.name : `Phone ${phoneIdx}`;
+          const v = document.createElement('video');
+          v.className = 'hidden'; v.autoplay = true; v.playsInline = true; v.muted = true;
+          v.srcObject = stream; document.body.appendChild(v); v.play();
+
+          const camObj = {
+            id: call.peer, name: customName, type: 'phone', video: v, stream, call,
+            conn: pendingConns[call.peer] || null, remoteState: null,
+            rotation: 0, flipX: false, flipY: false, zoom: 1, panX: 0, panY: 0, fit: 'cover', presets: {}
+          };
+          registerSource(camObj);
+          if (stream.getAudioTracks().length > 0) {
+            attachAudioStream(call.peer, stream);
+            toast(`${customName} Video, Mic & Remote Linked!`);
+          } else toast(`${customName} Connected!`);
+        });
+        call.on('close', () => removeSource(call.peer));
+      });
+    }
+
+    function bindPhoneDataConn(cam, conn) { cam.conn = conn; syncPtzAndRemoteUI(); }
+    function copyRoomLink() { if (roomLink) { navigator.clipboard.writeText(roomLink); toast('Wireless link copied'); } }
+
+    // PC-TO-PHONE REMOTE COMMAND SENDERS
+    function sendRemoteCmd(action, value = null) {
+      const c = getActiveCam();
+      if (!c || c.type !== 'phone') return toast('Select a connected Phone first');
+      if (!c.conn || !c.conn.open) return toast('Remote channel connecting...');
+      c.conn.send({ action, value });
+      toast(`Sent ${action.toUpperCase()} to ${c.name}`);
+    }
+    function sendRemoteRes(r) { sendRemoteCmd('res', r); }
+    function sendRemoteFps(f) { sendRemoteCmd('fps', f); }
+    function sendRemoteZoom(z) {
+      document.getElementById('remZoomVal').textContent = parseFloat(z).toFixed(1) + 'x';
+      const c = getActiveCam();
+      if (c && c.conn && c.conn.open) c.conn.send({ action: 'zoom', value: parseFloat(z) });
+    }
+
+    // ================================================================
+    // HEAVY 360° PTZ DIRECTION & PRESETS
+    // ================================================================
+    function syncPtzAndRemoteUI() {
+      const c = getActiveCam();
+      const remCard = document.getElementById('remotePhoneCard');
+      if (!c) {
+        document.getElementById('ptzCamName').textContent = 'None';
+        remCard.style.display = 'none';
+        return;
       }
+
+      document.getElementById('ptzCamName').textContent = c.name;
+      document.getElementById('slRot360').value = c.rotation;
+      document.getElementById('rot360Val').textContent = c.rotation + '°';
+      document.getElementById('btnFlipX').classList.toggle('active', c.flipX);
+      document.getElementById('btnFlipY').classList.toggle('active', c.flipY);
+      document.getElementById('btnFit').innerHTML = c.fit === 'cover' ? '<i class="fa-solid fa-maximize"></i> Fill' : '<i class="fa-solid fa-minimize"></i> Fit';
+      document.getElementById('slZoom').value = c.zoom;
+      document.getElementById('zoomVal').textContent = c.zoom.toFixed(1) + 'x';
+      document.getElementById('slPanX').value = c.panX;
+      document.getElementById('slPanY').value = c.panY;
+      document.getElementById('panVal').textContent = `${c.panX}, ${c.panY}`;
+
+      // Show PC-to-Phone Remote Card ONLY when active source is a Phone
+      if (c.type === 'phone') {
+        remCard.style.display = 'block';
+        document.getElementById('remoteTargetName').textContent = c.name;
+        const rs = c.remoteState;
+        if (rs) {
+          document.getElementById('remResLbl').textContent = `${rs.res.toUpperCase()} · ${rs.fps}`;
+          document.querySelectorAll('[data-rres]').forEach(b => b.classList.toggle('active', b.dataset.rres === rs.res));
+          document.querySelectorAll('[data-rfps]').forEach(b => b.classList.toggle('active', Number(b.dataset.rfps) === rs.fps));
+          document.getElementById('remTorchBtn').classList.toggle('active', !!rs.torchOn);
+          document.getElementById('remMicBtn').classList.toggle('red', rs.micOn === false);
+          document.getElementById('slRemZoom').value = rs.zoom || 1;
+          document.getElementById('remZoomVal').textContent = Number(rs.zoom || 1).toFixed(1) + 'x';
+
+          const lensSec = document.getElementById('remoteLensSection');
+          const lensBox = document.getElementById('remoteLensBtns');
+          if (rs.lenses && rs.lenses.length > 1) {
+            lensSec.style.display = 'block';
+            lensBox.innerHTML = '';
+            rs.lenses.forEach(l => {
+              const b = document.createElement('button');
+              b.className = 'g-btn' + (rs.activeLensId === l.id ? ' active' : '');
+              b.textContent = l.label;
+              b.onclick = () => sendRemoteCmd('lens', l.id);
+              lensBox.appendChild(b);
+            });
+          } else lensSec.style.display = 'none';
+        }
+      } else {
+        remCard.style.display = 'none';
+      }
+    }
+
+    function quickRotate90() { const c = getActiveCam(); if (!c) return; c.rotation = (c.rotation + 90) % 360; syncPtzAndRemoteUI(); refreshCamUI(); }
+    function setCamRot(v) { const c = getActiveCam(); if (!c) return; c.rotation = parseInt(v, 10); document.getElementById('rot360Val').textContent = v + '°'; }
+    function toggleFlip(axis) { const c = getActiveCam(); if (!c) return; if (axis === 'x') c.flipX = !c.flipX; else c.flipY = !c.flipY; syncPtzAndRemoteUI(); }
+    function toggleFit() { const c = getActiveCam(); if (!c) return; c.fit = c.fit === 'cover' ? 'contain' : 'cover'; syncPtzAndRemoteUI(); }
+    function setCamZoom(v) { const c = getActiveCam(); if (!c) return; c.zoom = parseFloat(v); document.getElementById('zoomVal').textContent = c.zoom.toFixed(1) + 'x'; }
+    function setCamPanSliders() {
+      const c = getActiveCam(); if (!c) return;
+      c.panX = parseInt(document.getElementById('slPanX').value, 10);
+      c.panY = parseInt(document.getElementById('slPanY').value, 10);
+      document.getElementById('panVal').textContent = `${c.panX}, ${c.panY}`;
+    }
+    function nudgePan(dx, dy) {
+      const c = getActiveCam(); if (!c) return;
+      c.panX = Math.max(-60, Math.min(60, c.panX + dx));
+      c.panY = Math.max(-60, Math.min(60, c.panY + dy));
+      syncPtzAndRemoteUI();
+    }
+    function resetCamFraming() {
+      const c = getActiveCam(); if (!c) return;
+      c.rotation = 0; c.zoom = 1; c.panX = 0; c.panY = 0;
+      syncPtzAndRemoteUI(); refreshCamUI();
+    }
+    function savePreset(slot) {
+      const c = getActiveCam(); if (!c) return;
+      c.presets[slot] = { rotation: c.rotation, flipX: c.flipX, flipY: c.flipY, zoom: c.zoom, panX: c.panX, panY: c.panY };
+      toast(`Saved Angle ${slot} for ${c.name}`);
+    }
+    function recallPreset(slot) {
+      const c = getActiveCam(); if (!c || !c.presets[slot]) return toast(`Angle ${slot} not saved yet`);
+      Object.assign(c, c.presets[slot]);
+      syncPtzAndRemoteUI(); refreshCamUI();
+      toast(`Loaded Angle ${slot}`);
+    }
+
+    // DRAGGABLE PIP ON CANVAS
+    canvas.addEventListener('pointerdown', e => {
+      if ((layout !== 'pip' && layout !== 'loom') || cameras.length < 2) return;
+      const r = canvas.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      if (x >= pipRect.x && x <= pipRect.x + pipRect.w && y >= pipRect.y && y <= pipRect.y + pipRect.w) {
+        pipRect.dragging = true; pipRect.dx = x - pipRect.x; pipRect.dy = y - pipRect.y;
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!pipRect.dragging) return;
+      const r = canvas.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      pipRect.x = Math.max(0.01, Math.min(0.98 - pipRect.w, x - pipRect.dx));
+      pipRect.y = Math.max(0.01, Math.min(0.92 - pipRect.w * 0.65, y - pipRect.dy));
+    });
+    canvas.addEventListener('pointerup', () => { pipRect.dragging = false; });
+
+    // ================================================================
+    // THANOS 9,000-PIXEL DUST + MEDIAPIPE AI + CENTER STAGE + MEMES
+    // ================================================================
+    function ensureAI(needSeg = true, needFace = false) {
+      if (needSeg && !segModel && window.SelfieSegmentation) {
+        segModel = new SelfieSegmentation({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${f}` });
+        segModel.setOptions({ modelSelection: 1 });
+        segModel.onResults(r => { latestMask = r.segmentationMask; });
+      }
+      if (needFace && !faceModel && window.FaceMesh) {
+        faceModel = new FaceMesh({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${f}` });
+        faceModel.setOptions({ maxNumFaces: 1, refineLandmarks: false, minDetectionConfidence: 0.55, minTrackingConfidence: 0.5 });
+        faceModel.onResults(onFaceResults);
+      }
+    }
+
+    function onFaceResults(res) {
+      if (!res.multiFaceLandmarks || res.multiFaceLandmarks.length === 0) { faceCenter.valid = false; return; }
+      const lm = res.multiFaceLandmarks[0];
+      const nose = lm[1];
+      const cam = getActiveCam();
+      const fx = (cam && cam.flipX) ? (1 - nose.x) : nose.x;
+      const fy = nose.y;
+      faceCenter = { x: fx, y: fy, valid: true };
+
+      // Apple Center Stage smooth auto-pan & zoom
+      if (centerStageOn) {
+        const faceSpan = Math.hypot(lm[234].x - lm[454].x, lm[234].y - lm[454].y);
+        const targetZoom = Math.max(1.2, Math.min(2.1, 0.36 / Math.max(0.14, faceSpan)));
+        const targetPanX = (0.5 - fx) * 65;
+        const targetPanY = (0.44 - fy) * 55;
+        csZoom += (targetZoom - csZoom) * 0.08;
+        csX += (targetPanX - csX) * 0.08;
+        csY += (targetPanY - csY) * 0.08;
+      }
+
+      // Face Expression Detection (Smile, Shocked, Sad, Wink)
+      if (memeAiOn) {
+        const faceW = Math.hypot(lm[234].x - lm[454].x, lm[234].y - lm[454].y) || 0.2;
+        const mouthOpen = Math.hypot(lm[13].x - lm[14].x, lm[13].y - lm[14].y) / faceW;
+        const mouthW = Math.hypot(lm[61].x - lm[291].x, lm[61].y - lm[291].y) / faceW;
+        const cornerAvgY = (lm[61].y + lm[291].y) / 2;
+        const mouthCenterY = (lm[13].y + lm[14].y) / 2;
+        const smileCurve = (mouthCenterY - cornerAvgY) / faceW;
+
+        const leftEye = Math.hypot(lm[159].x - lm[145].x, lm[159].y - lm[145].y) / faceW;
+        const rightEye = Math.hypot(lm[386].x - lm[374].x, lm[386].y - lm[374].y) / faceW;
+
+        let detected = null;
+        if (mouthOpen > 0.24) detected = 'shock';
+        else if (smileCurve > 0.032 || mouthW > 0.44) detected = 'smile';
+        else if (smileCurve < -0.025) detected = 'sad';
+        else if (Math.abs(leftEye - rightEye) > 0.035 && Math.min(leftEye, rightEye) < 0.038) detected = 'wink';
+
+        const now = performance.now();
+        if (detected) {
+          activeExpr = detected;
+          exprHoldUntil = now + 900;
+          document.getElementById('exprDebug').textContent = detected.toUpperCase();
+          if (detected !== lastExprPop && memeImages[detected]) {
+            lastExprPop = detected;
+            playPopSfx();
+          }
+        } else if (now > exprHoldUntil) {
+          activeExpr = null; lastExprPop = '';
+          document.getElementById('exprDebug').textContent = 'Watching';
+        }
+      }
+    }
+
+    function toggleCenterStage() {
+      centerStageOn = !centerStageOn;
+      if (centerStageOn) ensureAI(false, true);
+      const b = document.getElementById('centerStageBtn');
+      b.classList.toggle('active', centerStageOn);
+      b.innerHTML = `<i class="fa-solid fa-bullseye"></i> Center Stage: ${centerStageOn ? 'ON' : 'OFF'}`;
+      toast(centerStageOn ? 'Center Stage Auto-Tracking ON' : 'Center Stage OFF');
+    }
+
+    function toggleMemeAI() {
+      memeAiOn = !memeAiOn;
+      if (memeAiOn) ensureAI(false, true);
+      const b = document.getElementById('memeAiBtn');
+      b.classList.toggle('purple', memeAiOn);
+      b.innerHTML = `<i class="fa-solid fa-face-laugh-beam"></i> Meme AI: ${memeAiOn ? 'ON' : 'OFF'}`;
+      toast(memeAiOn ? 'Face Expression Memes Active!' : 'Meme AI OFF');
+    }
+
+    // THANOS 9,000 PIXEL DUST BUILDER
+    function runCountdown(sec, label) {
+      return new Promise(resolve => {
+        const box = document.getElementById('cdOverlay');
+        const num = document.getElementById('cdNum');
+        document.getElementById('cdText').textContent = label;
+        box.classList.add('show');
+        let c = sec; num.textContent = c;
+        const iv = setInterval(() => {
+          c--;
+          if (c <= 0) { clearInterval(iv); box.classList.remove('show'); resolve(); }
+          else num.textContent = c;
+        }, 1000);
+      });
+    }
+
+    async function captureEmptyRoom() {
+      const p = getActiveCam();
+      if (!p) return toast('Connect a camera first');
+      ensureAI(true, false);
+      await runCountdown(3, 'Step out of frame to lock clean room...');
+      drawCam(emptyBgCtx, p, 0, 0, canvas.width, canvas.height);
+      drawCam(emptySmallCtx, p, 0, 0, PW, PH);
+      hasEmptyBg = true;
+      document.getElementById('saveRoomBtn').classList.add('primary');
+      document.getElementById('saveRoomBtn').innerHTML = '<i class="fa-solid fa-check"></i> Room Locked';
+      toast('Empty room locked! Step back in & Snap fingers!');
+    }
+
+    function buildThanosPixels() {
+      const p = getActiveCam(); if (!p) return 0;
+      drawCam(snapSmallCtx, p, 0, 0, PW, PH);
+      const fp = snapSmallCtx.getImageData(0, 0, PW, PH).data;
+      const bp = emptySmallCtx.getImageData(0, 0, PW, PH).data;
+      let mp = null;
+      if (latestMask) {
+        drawCam(maskSmallCtx, p, 0, 0, PW, PH, latestMask);
+        mp = maskSmallCtx.getImageData(0, 0, PW, PH).data;
+      }
+
+      pCount = 0;
+      for (let y = 0; y < PH; y += 2) {
+        for (let x = 0; x < PW; x += 2) {
+          if (pCount >= MAX_P) break;
+          const idx = (y * PW + x) * 4;
+          let isPerson = mp ? mp[idx] > 125 : (Math.abs(fp[idx]-bp[idx]) + Math.abs(fp[idx+1]-bp[idx+1]) + Math.abs(fp[idx+2]-bp[idx+2]) > 64);
+          if (!isPerson) continue;
+
+          const i = pCount++;
+          pOx[i] = x; pOy[i] = y;
+          pR[i] = fp[idx]; pG[i] = fp[idx + 1]; pB[i] = fp[idx + 2];
+
+          const wave = ((PW - x) / PW) * 0.45 + (y / PH) * 0.25 + Math.random() * 0.3;
+          pDelay[i] = wave * (dissolveDur * 0.48);
+          pLife[i] = dissolveDur * (0.42 + Math.random() * 0.32);
+          pVx[i] = 0.8 + Math.random() * 2.4;
+          pVy[i] = -0.5 - Math.random() * 1.9;
+          const tSec = pLife[i] / 16.6;
+          pEndX[i] = x + pVx[i] * tSec * 0.72;
+          pEndY[i] = y + pVy[i] * tSec * 0.72;
+        }
+      }
+      document.getElementById('dustBadge').textContent = `${pCount.toLocaleString()} Pixels`;
+      return pCount;
+    }
+
+    function triggerThanosSnap() {
+      const p = getActiveCam();
+      if (!p) return toast('Connect a camera first');
+      if (!hasEmptyBg) { toast('Save Empty Room first (in Ghost tab) — using Body Cloak!'); toggleEffect('cloak'); return; }
+
+      activeEffect = 'normal';
+      const fl = document.getElementById('snapFlash');
+      fl.classList.add('boom'); setTimeout(() => fl.classList.remove('boom'), 80);
+
+      if (snapState === 'visible' || snapState === 'reassembling') {
+        const cnt = buildThanosPixels();
+        if (cnt < 50) return toast('Step into frame so AI can scan your body!');
+        snapState = 'dissolving'; snapStart = performance.now();
+        playDustWhoosh(true);
+        if (meetingGain && audioCtx) {
+          meetingGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+          updateMicStatusUI('muted');
+        }
+        setTopStatus('DISINTEGRATING', 'ai');
+      } else {
+        snapState = 'reassembling'; snapStart = performance.now();
+        playDustWhoosh(false);
+        if (meetingGain && audioCtx) {
+          meetingGain.gain.setTargetAtTime(1, audioCtx.currentTime, 0.12);
+          updateMicStatusUI('live');
+        }
+        setTopStatus('REASSEMBLING', 'ai');
+      }
+      syncEffectButtons();
+    }
+
+    function renderDustDissolve(elapsed) {
+      const buf = dustImg.data; buf.fill(0);
+      let alive = 0;
+      for (let i = 0; i < pCount; i++) {
+        const d = pDelay[i];
+        let x, y, a;
+        if (elapsed < d) { x = pOx[i]; y = pOy[i]; a = 255; alive++; }
+        else {
+          const t = (elapsed - d) / pLife[i];
+          if (t >= 1) continue;
+          alive++;
+          const curl = Math.sin(t * 7 + i * 0.05) * 9 * t;
+          x = pOx[i] + pVx[i] * (t * 95) + curl;
+          y = pOy[i] + pVy[i] * (t * 95) - (t * t) * 18;
+          a = ((1 - t * t) * 255) | 0;
+        }
+        const ix = x | 0, iy = y | 0;
+        if (ix < 0 || ix >= PW - 2 || iy < 0 || iy >= PH - 2) continue;
+        const r = pR[i], g = pG[i], b = pB[i];
+        for (let by = 0; by < 2; by++) {
+          let o = ((iy + by) * PW + ix) * 4;
+          buf[o]=r; buf[o+1]=g; buf[o+2]=b; buf[o+3]=a;
+          buf[o+4]=r; buf[o+5]=g; buf[o+6]=b; buf[o+7]=a;
+        }
+      }
+      dustCtx.putImageData(dustImg, 0, 0);
+      return alive;
+    }
+
+    function renderDustReassemble(elapsed) {
+      const buf = dustImg.data; buf.fill(0);
+      const total = 2000; let done = true;
+      for (let i = 0; i < pCount; i++) {
+        const dn = (pDelay[i] / (dissolveDur * 0.48)) * 520;
+        const lt = (elapsed - dn) / (total - 520);
+        if (lt < 1) done = false;
+        if (lt <= 0) continue;
+        const t = Math.min(1, lt), inv = 1 - t, ease = 1 - inv * inv * inv;
+        const ix = (pEndX[i] + (pOx[i] - pEndX[i]) * ease) | 0;
+        const iy = (pEndY[i] + (pOy[i] - pEndY[i]) * ease) | 0;
+        if (ix < 0 || ix >= PW - 2 || iy < 0 || iy >= PH - 2) continue;
+        const r = pR[i], g = pG[i], b = pB[i], a = Math.min(255, (t * 340) | 0);
+        for (let by = 0; by < 2; by++) {
+          let o = ((iy + by) * PW + ix) * 4;
+          buf[o]=r; buf[o+1]=g; buf[o+2]=b; buf[o+3]=a;
+          buf[o+4]=r; buf[o+5]=g; buf[o+6]=b; buf[o+7]=a;
+        }
+      }
+      dustCtx.putImageData(dustImg, 0, 0);
+      return done;
+    }
+
+    // ================================================================
+    // ESCAPES, PANIC CRASH (ALT+X) & GHOST LOOP
+    // ================================================================
+    function syncEffectButtons() {
+      const e = activeEffect;
+      const vanished = snapState !== 'visible';
+      document.getElementById('qt-vanish').className = 'trick-chip' + (vanished ? ' on-purple' : '');
+      document.getElementById('qt-cloak').className = 'trick-chip' + (e === 'cloak' ? ' on-purple' : '');
+      document.getElementById('qt-freeze').className = 'trick-chip' + (e === 'freeze' ? ' on-red' : '');
+      document.getElementById('qt-lag').className = 'trick-chip' + (e === 'lag' ? ' on-red' : '');
+      document.getElementById('qt-panic').className = 'trick-chip' + (panicActive ? ' on-red' : '');
+      document.getElementById('qt-error').className = 'trick-chip' + (e === 'error' ? ' on-red' : '');
+      document.getElementById('qt-crack').className = 'trick-chip' + (overlays.crack ? ' on-white' : '');
+
+      ['cloak', 'holo', 'bgblur', 'bgdark', 'freeze', 'lag', 'error', 'blackout'].forEach(k => {
+        const el = document.getElementById('btn-' + k);
+        if (el) el.classList.toggle('active', e === k);
+      });
+      document.getElementById('ov-crack').classList.toggle('active', overlays.crack);
+      document.getElementById('ov-potato').classList.toggle('active', overlays.potato);
+
+      if (!vanished) {
+        const sm = { normal:['LIVE','live'], cloak:['BODY CLOAK','ai'], holo:['HOLOGRAM','ai'], bgblur:['ROOM BLUR','ai'], bgdark:['DARK STUDIO','ai'], freeze:['FROZEN','rec'], lag:['FAKE LAG','warn'], error:['DRIVER ERR','rec'], blackout:['BLACKOUT','rec'], ghost:['AFK LOOP','ai'] };
+        const [t, d] = sm[e] || ['LIVE', 'live'];
+        setTopStatus(panicActive ? 'NET CRASH' : t, panicActive ? 'rec' : d);
+      }
+    }
+
+    function toggleEffect(mode) {
+      panicActive = false; clearTimeout(panicTimer);
+      if (activeEffect === mode) activeEffect = 'normal';
+      else {
+        const p = getActiveCam(); if (!p) return toast('Connect a source first');
+        if (mode === 'freeze') drawCam(freezeCtx, p, 0, 0, canvas.width, canvas.height);
+        if (['cloak', 'holo', 'bgblur', 'bgdark'].includes(mode)) ensureAI(true, false);
+        if (mode !== 'ghost' && !ghostVideo.paused) ghostVideo.pause();
+        snapState = 'visible';
+        activeEffect = mode;
+      }
+      syncEffectButtons();
+    }
+
+    function toggleOverlay(name) { overlays[name] = !overlays[name]; syncEffectButtons(); }
+
+    function triggerPanicCrash() {
+      if (panicActive) { resetEverything(); return; }
+      const p = getActiveCam(); if (!p) return toast('Connect a source first');
+      panicActive = true;
+      overlays.potato = true;
+      activeEffect = 'lag';
+      voiceFx = 'badmic'; rebuildAudioGraph();
+      syncEffectButtons();
+      toast('PANIC CRASH! Freezing in 2s...');
+      clearTimeout(panicTimer);
+      panicTimer = setTimeout(() => {
+        if (!panicActive) return;
+        drawCam(freezeCtx, p, 0, 0, canvas.width, canvas.height);
+        activeEffect = 'freeze';
+        syncEffectButtons();
+      }, 2100);
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.altKey && (e.key === 'x' || e.key === 'X')) { e.preventDefault(); triggerPanicCrash(); }
+    });
+
+    function resetEverything() {
+      panicActive = false; clearTimeout(panicTimer);
+      activeEffect = 'normal'; snapState = 'visible';
+      overlays.crack = false; overlays.potato = false;
+      if (!ghostVideo.paused) ghostVideo.pause();
+      if (voiceFx === 'badmic') { voiceFx = 'normal'; rebuildAudioGraph(); }
+      if (meetingGain && audioCtx) { meetingGain.gain.setTargetAtTime(1, audioCtx.currentTime, 0.08); updateMicStatusUI('live'); }
+      syncEffectButtons();
+      toast('Reset to Live Normal');
+    }
+
+    async function recordGhostLoop() {
+      if (!getActiveCam()) return toast('Connect a camera first');
+      activeEffect = 'normal'; syncEffectButtons();
+      const chunks = [];
+      const mr = new MediaRecorder(canvas.captureStream(25));
+      mr.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      mr.onstop = () => {
+        ghostVideo.src = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || 'video/webm' }));
+        hasGhostLoop = true;
+        document.getElementById('playGhostBtn').disabled = false;
+        toast('5s AFK Ghost Loop Ready!');
+      };
+      mr.start();
+      await runCountdown(5, 'Recording 5s AFK Loop — act natural...');
+      mr.stop();
+    }
+
+    function toggleGhostLoop() {
+      if (!hasGhostLoop) return;
+      const btn = document.getElementById('playGhostBtn');
+      if (activeEffect === 'ghost') {
+        ghostVideo.pause(); activeEffect = 'normal';
+        btn.innerHTML = '<i class="fa-solid fa-repeat"></i> Run Loop'; btn.classList.remove('purple');
+      } else {
+        ghostVideo.play(); activeEffect = 'ghost';
+        btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop Loop'; btn.classList.add('purple');
+      }
+      syncEffectButtons();
+    }
+
+    // ================================================================
+    // UNIFIED AUDIO MIXER, DUAL-MIC SNAP DETECTOR, VOICE FX & SFX
+    // ================================================================
+    function updateMicStatusUI(state) {
+      const p = document.getElementById('micStatusPill'), ic = document.getElementById('micStatusIcon'), tx = document.getElementById('micStatusTxt');
+      if (state === 'off') { p.className = 'mic-status'; ic.className = 'fa-solid fa-microphone-slash'; tx.textContent = 'MIC OFF'; }
+      else if (state === 'live') { p.className = 'mic-status live'; ic.className = 'fa-solid fa-microphone'; tx.textContent = 'MIC LIVE'; }
+      else { p.className = 'mic-status muted'; ic.className = 'fa-solid fa-microphone-slash'; tx.textContent = 'AUTO-MUTED'; }
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterDest = audioCtx.createMediaStreamDestination();
+        meetingGain = audioCtx.createGain();
+        meetingGain.gain.value = 1.0;
+        meetingGain.connect(masterDest);
+        monitorGain = audioCtx.createGain();
+        monitorGain.gain.value = monitorOn ? 1.0 : 0.0;
+        monitorGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function attachAudioStream(id, stream) {
+      ensureAudio();
+      audioSources = audioSources.filter(a => a.id !== id);
+      audioSources.push({ id, stream });
+      rebuildAudioGraph();
+      attachSecretSnapTrack(stream);
+      updateMicStatusUI(snapState === 'vanished' ? 'muted' : 'live');
+    }
+
+    function attachSecretSnapTrack(stream) {
+      try {
+        const track = stream.getAudioTracks()[0];
+        if (!track) return;
+        const cloned = track.clone();
+        const s = audioCtx.createMediaStreamSource(new MediaStream([cloned]));
+        const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+        if (!snapAnalyser) {
+          snapAnalyser = audioCtx.createAnalyser();
+          snapAnalyser.fftSize = 1024; snapAnalyser.smoothingTimeConstant = 0.15;
+          snapFreq = new Uint8Array(snapAnalyser.frequencyBinCount);
+        }
+        s.connect(hp); hp.connect(snapAnalyser);
+      } catch {}
+    }
+
+    async function enableLocalMic() {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        attachAudioStream('local-mic', s);
+        document.getElementById('localMicBtn').classList.add('active');
+        toast('PC Mic Connected to Mixer');
+      } catch { toast('Allow Mic Permission'); }
+    }
+
+    async function toggleAudioSnap() {
+      const b = document.getElementById('audioSnapBtn');
+      if (audioSnapOn) {
+        audioSnapOn = false;
+        b.classList.remove('green'); b.innerHTML = '<i class="fa-solid fa-ear-listen"></i> 2. Snap Mic: OFF';
+        document.getElementById('snapMeterFill').style.width = '0%';
+        return;
+      }
+      if (audioSources.length === 0) await enableLocalMic();
+      if (audioSources.length === 0) return;
+      audioSnapOn = true;
+      b.classList.add('green'); b.innerHTML = '<i class="fa-solid fa-ear-listen"></i> 2. Snap Mic: ON';
+      toast('Audio Snap Active! Snap your fingers.');
+    }
+
+    function pollAudioSnap(now) {
+      if (!audioSnapOn || !snapAnalyser || !snapFreq) return;
+      snapAnalyser.getByteFrequencyData(snapFreq);
+      let hi = 0, lo = 0;
+      for (let i = 45; i < 145; i++) hi += snapFreq[i]; hi /= 100;
+      for (let i = 3; i < 20; i++) lo += snapFreq[i]; lo /= 17;
+      document.getElementById('snapMeterFill').style.width = Math.min(100, Math.round((hi / 110) * 100)) + '%';
+
+      const thresh = 112 - snapSensitivity;
+      if (hi > thresh && (hi / Math.max(8, rollingHigh)) > 2.25 && hi > lo * 0.95) {
+        if (now - lastAudioSnap > 1600) { lastAudioSnap = now; triggerThanosSnap(); }
+      }
+      rollingHigh = rollingHigh * 0.92 + hi * 0.08;
+    }
+
+    function toggleMonitor() {
+      ensureAudio();
+      monitorOn = !monitorOn;
+      monitorGain.gain.value = monitorOn ? 1.0 : 0.0;
+      const b = document.getElementById('monitorBtn');
+      b.classList.toggle('active', monitorOn);
+      b.innerHTML = `<i class="fa-solid fa-headphones"></i> Monitor: ${monitorOn ? 'ON' : 'OFF'}`;
+      if (monitorOn) toast('Use headphones to prevent echo');
+    }
+
+    function setVoiceFx(fx, btn) {
+      voiceFx = fx;
+      document.querySelectorAll('[data-vc]').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      rebuildAudioGraph();
+      toast('Voice: ' + fx.toUpperCase());
+    }
+
+    function rebuildAudioGraph() {
+      voiceNodes.forEach(n => { try { n.disconnect(); if (n.stop) n.stop(); } catch {} });
+      voiceNodes = [];
+      if (badMicTimer) { clearInterval(badMicTimer); badMicTimer = null; }
+      if (!audioCtx || audioSources.length === 0) return;
+
+      const mix = audioCtx.createGain(), out = audioCtx.createGain();
+      voiceNodes.push(mix, out);
+      audioSources.forEach(a => { try { const s = audioCtx.createMediaStreamSource(a.stream); s.connect(mix); voiceNodes.push(s); } catch {} });
+
+      if (voiceFx === 'normal') mix.connect(out);
+      else if (voiceFx === 'robot') {
+        const osc = audioCtx.createOscillator(), mod = audioCtx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.value = 56; mod.gain.value = 0.5;
+        osc.connect(mod.gain); mix.connect(mod); mod.connect(out); osc.start(); voiceNodes.push(osc, mod);
+      } else if (voiceFx === 'monster') {
+        const lp = audioCtx.createBiquadFilter(), ws = audioCtx.createWaveShaper();
+        lp.type = 'lowpass'; lp.frequency.value = 350;
+        const c = new Float32Array(2048); for (let i = 0; i < 2048; i++) c[i] = Math.tanh(((i*2)/2048 - 1) * 4);
+        ws.curve = c; mix.connect(lp); lp.connect(ws); ws.connect(out); voiceNodes.push(lp, ws);
+      } else if (voiceFx === 'alien') {
+        const bp = audioCtx.createBiquadFilter(), osc = audioCtx.createOscillator(), mod = audioCtx.createGain();
+        bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 2.2; osc.frequency.value = 15; mod.gain.value = 0.4;
+        osc.connect(mod.gain); mix.connect(bp); bp.connect(mod); mod.connect(out); osc.start(); voiceNodes.push(bp, osc, mod);
+      } else if (voiceFx === 'cartoon') {
+        const hp = audioCtx.createBiquadFilter(), pk = audioCtx.createBiquadFilter();
+        hp.type = 'highpass'; hp.frequency.value = 520; pk.type = 'peaking'; pk.frequency.value = 2200; pk.gain.value = 14;
+        mix.connect(hp); hp.connect(pk); pk.connect(out); voiceNodes.push(hp, pk);
+      } else if (voiceFx === 'badmic') {
+        const g = audioCtx.createGain(); mix.connect(g); g.connect(out);
+        badMicTimer = setInterval(() => { g.gain.value = Math.random() > 0.48 ? 1 : 0; }, 120);
+        voiceNodes.push(g);
+      }
+      out.connect(meetingGain);
+      out.connect(monitorGain);
+    }
+
+    function playDustWhoosh(isVanish) {
+      try {
+        ensureAudio();
+        const dur = isVanish ? 1.3 : 1.0, buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+        const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = audioCtx.createBufferSource(), bp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+        src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.8;
+        const t = audioCtx.currentTime;
+        bp.frequency.setValueAtTime(isVanish ? 1800 : 400, t);
+        bp.frequency.exponentialRampToValueAtTime(isVanish ? 350 : 2100, t + dur);
+        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.1); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        src.connect(bp); bp.connect(g); g.connect(audioCtx.destination); src.start();
+      } catch {}
+    }
+
+    function playPopSfx() {
+      try {
+        ensureAudio();
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+        osc.type = 'sine'; osc.frequency.setValueAtTime(320, t); osc.frequency.exponentialRampToValueAtTime(760, t + 0.08);
+        g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        osc.connect(g); g.connect(audioCtx.destination); g.connect(masterDest); osc.start(t); osc.stop(t + 0.11);
+      } catch {}
+    }
+
+    function playSfx(type) {
+      ensureAudio();
+      const now = audioCtx.currentTime, send = n => { n.connect(masterDest); n.connect(audioCtx.destination); };
+      if (type === 'knock') {
+        [0, 0.22, 0.44].forEach(o => {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(140, now+o); osc.frequency.exponentialRampToValueAtTime(42, now+o+0.09);
+          g.gain.setValueAtTime(0.9, now+o); g.gain.exponentialRampToValueAtTime(0.01, now+o+0.1);
+          osc.connect(g); send(g); osc.start(now+o); osc.stop(now+o+0.11);
+        });
+      } else if (type === 'bell') {
+        [[659, 0], [523, 0.34]].forEach(([f, o]) => {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(f, now+o);
+          g.gain.setValueAtTime(0.45, now+o); g.gain.exponentialRampToValueAtTime(0.001, now+o+0.8);
+          osc.connect(g); send(g); osc.start(now+o); osc.stop(now+o+0.85);
+        });
+      } else if (type === 'dog') {
+        [0, 0.28].forEach(o => {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(320, now+o); osc.frequency.exponentialRampToValueAtTime(120, now+o+0.14);
+          g.gain.setValueAtTime(0.35, now+o); g.gain.exponentialRampToValueAtTime(0.01, now+o+0.16);
+          osc.connect(g); send(g); osc.start(now+o); osc.stop(now+o+0.17);
+        });
+      } else {
+        const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.35, audioCtx.sampleRate);
+        const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
+        src.buffer = buf; g.gain.value = 0.22; src.connect(g); send(g); src.start();
+      }
+      toast('SFX: ' + type.toUpperCase());
+    }
+
+    // ================================================================
+    // FILTERS, TELEPROMPTER, LIVE CAPTIONS, LOWER-THIRD & RECORDER
+    // ================================================================
+    function setFilter(k, btn) {
+      activeFilter = k;
+      document.getElementById('activeFilterName').textContent = FILTERS[k].label;
+      document.querySelectorAll('[data-flt]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    function syncSliders() {
+      color.b = +document.getElementById('slB').value;
+      color.c = +document.getElementById('slC').value;
+      color.s = +document.getElementById('slS').value;
+      document.getElementById('bVal').textContent = color.b + '%';
+      document.getElementById('cVal').textContent = color.c + '%';
+      document.getElementById('sVal').textContent = color.s + '%';
+    }
+    function resetColorSliders() {
+      document.getElementById('slB').value = 100; document.getElementById('slC').value = 100; document.getElementById('slS').value = 100;
+      syncSliders();
+    }
+
+    function toggleTp() {
+      tpOn = !tpOn;
+      document.getElementById('tpBox').classList.toggle('show', tpOn);
+      document.getElementById('tpToggleBtn').textContent = tpOn ? 'ON' : 'OFF';
+      document.getElementById('tpToggleBtn').classList.toggle('active', tpOn);
+      document.getElementById('tpText').textContent = document.getElementById('tpInput').value;
+    }
+    document.getElementById('tpInput').addEventListener('input', e => { document.getElementById('tpText').textContent = e.target.value; });
+    function toggleTpScroll() {
+      if (!tpOn) toggleTp(); tpRun = !tpRun;
+      document.getElementById('tpRunBtn').innerHTML = tpRun ? '<i class="fa-solid fa-pause"></i> Pause' : '<i class="fa-solid fa-play"></i> Scroll';
+    }
+    function resetTp() { tpY = 0; document.getElementById('tpText').style.transform = 'translateY(0)'; }
+
+    function toggleCaptions() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast('Live Captions require Chrome/Edge');
+      captionsOn = !captionsOn;
+      const b = document.getElementById('capToggleBtn');
+      b.textContent = captionsOn ? 'ON' : 'OFF'; b.classList.toggle('active', captionsOn);
+      if (captionsOn) {
+        speechRec = new SR(); speechRec.continuous = true; speechRec.interimResults = true; speechRec.lang = 'en-US';
+        speechRec.onresult = e => {
+          const r = e.results[e.results.length - 1];
+          liveCaptionText = r[0].transcript.trim().toUpperCase();
+          clearTimeout(captionClearT);
+          captionClearT = setTimeout(() => { liveCaptionText = ''; }, 3200);
+        };
+        speechRec.onend = () => { if (captionsOn) try { speechRec.start(); } catch {} };
+        speechRec.start();
+        toast('Live Captions Active (Speak now)');
+      } else {
+        if (speechRec) speechRec.stop();
+        liveCaptionText = '';
+      }
+    }
+
+    function toggleLt() {
+      ltOn = !ltOn;
+      document.getElementById('ltToggleBtn').textContent = ltOn ? 'ON' : 'OFF';
+      document.getElementById('ltToggleBtn').classList.toggle('active', ltOn);
     }
 
     function toggleRecording() {
-      if (!getActiveVideo()) return toast('Start camera first');
-      const btn = document.getElementById('recBtn');
+      if (cameras.length === 0) return toast('Connect a source first');
+      const btn = document.getElementById('dockRecBtn');
       if (!isRec) {
         recChunks = [];
         const tracks = [...canvas.captureStream(30).getVideoTracks()];
-        if (masterAudioDest && audioSnapOn) tracks.push(...masterAudioDest.stream.getAudioTracks());
+        if (masterDest && audioSources.length > 0) tracks.push(...masterDest.stream.getAudioTracks());
         const opts = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-          ? { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 12000000 }
-          : { videoBitsPerSecond: 9000000 };
+          ? { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 15000000 } : { videoBitsPerSecond: 10000000 };
         recorder = new MediaRecorder(new MediaStream(tracks), opts);
         recorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
         recorder.onstop = () => {
           const a = document.createElement('a');
           a.href = URL.createObjectURL(new Blob(recChunks, { type: 'video/webm' }));
-          a.download = `SnapVanish_${Date.now()}.webm`;
-          a.click();
-          toast('Video saved to Downloads!');
+          a.download = `MagicCam_V8_${canvas.width}x${canvas.height}_${Date.now()}.webm`;
+          a.click(); toast('Recording saved to Downloads');
         };
-        recorder.start();
-        isRec = true;
+        recorder.start(); isRec = true;
         btn.classList.add('recording'); btn.innerHTML = '<i class="fa-solid fa-stop"></i>';
-        setStatus('RECORDING', 'rec');
+        setTopStatus('REC', 'rec');
       } else {
         recorder.stop(); isRec = false;
         btn.classList.remove('recording'); btn.innerHTML = '<i class="fa-solid fa-circle"></i>';
-        setStatus(snapState === 'vanished' ? 'INVISIBLE' : 'LIVE', snapState === 'vanished' ? 'vanish' : 'live');
+        syncEffectButtons();
       }
+    }
+
+    // ================================================================
+    // ZERO-DISTORTION CAMERA DRAWER & MAIN 60FPS RENDER LOOP
+    // ================================================================
+    function drawCam(tCtx, cam, dx, dy, dw, dh, srcOverride = null, useCenterStage = false) {
+      const v = srcOverride || cam.video;
+      const vw = v.videoWidth || v.width, vh = v.videoHeight || v.height;
+      if (!v || !vw || !vh) return;
+      const rad = (cam.rotation * Math.PI) / 180;
+      const absCos = Math.abs(Math.cos(rad)), absSin = Math.abs(Math.sin(rad));
+      const effW = vw * absCos + vh * absSin;
+      const effH = vw * absSin + vh * absCos;
+
+      const base = cam.fit === 'contain' ? Math.min(dw / effW, dh / effH) : Math.max(dw / effW, dh / effH);
+      const z = cam.zoom * (useCenterStage && centerStageOn ? csZoom : 1);
+      const px = cam.panX + (useCenterStage && centerStageOn ? csX : 0);
+      const py = cam.panY + (useCenterStage && centerStageOn ? csY : 0);
+      const scale = base * z;
+
+      tCtx.save();
+      tCtx.beginPath(); tCtx.rect(dx, dy, dw, dh); tCtx.clip();
+      tCtx.translate(dx + dw / 2 + (px / 100) * dw, dy + dh / 2 + (py / 100) * dh);
+      tCtx.scale(cam.flipX ? -1 : 1, cam.flipY ? -1 : 1);
+      tCtx.rotate(rad);
+      tCtx.drawImage(v, -(vw * scale) / 2, -(vh * scale) / 2, vw * scale, vh * scale);
+      tCtx.restore();
+    }
+
+    function drawCrackOverlay(c, w, h) {
+      const cx = w * 0.62, cy = h * 0.42;
+      c.save(); c.strokeStyle = 'rgba(255,255,255,0.88)'; c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 4;
+      [[0,0,-450,-320],[0,0,380,-290],[0,0,520,90],[0,0,300,480],[0,0,-220,500],[0,0,-560,110],[0,0,-140,-460],[0,0,460,-100]].forEach(([x1,y1,x2,y2]) => {
+        c.lineWidth = 2.4; c.beginPath(); c.moveTo(cx+x1, cy+y1);
+        c.lineTo(cx+x2*0.45+18, cy+y2*0.45-14); c.lineTo(cx+x2, cy+y2); c.stroke();
+      });
+      [40, 95, 175].forEach(r => { c.lineWidth = 1.4; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke(); });
+      c.fillStyle = 'rgba(255,255,255,0.92)'; c.beginPath(); c.arc(cx, cy, 9, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
+    function startEngine() {
+      if (engineRunning) return;
+      engineRunning = true;
+      requestAnimationFrame(renderLoop);
+      aiLoop();
+    }
+
+    async function aiLoop() {
+      const p = getActiveCam();
+      const bodyCam = layout === 'loom' ? (cameras.find(c => c.type !== 'screen') || p) : p;
+      const needSeg = hasEmptyBg || layout === 'loom' || ['cloak', 'holo', 'bgblur', 'bgdark'].includes(activeEffect) || snapState !== 'visible';
+      const needFace = centerStageOn || memeAiOn;
+
+      if (bodyCam && bodyCam.video.readyState >= 2 && !aiBusy && (needSeg || needFace)) {
+        aiBusy = true;
+        try {
+          if (needSeg && segModel) await segModel.send({ image: bodyCam.video });
+          if (needFace && faceModel) await faceModel.send({ image: bodyCam.video });
+        } catch {}
+        aiBusy = false;
+      }
+      setTimeout(aiLoop, 45);
+    }
+
+    function renderLoop(ts) {
+      pollAudioSnap(ts);
+      const w = canvas.width, h = canvas.height;
+
+      if (tpOn && tpRun) {
+        tpY += parseFloat(document.getElementById('slTpSpd').value) * 0.4;
+        document.getElementById('tpText').style.transform = `translateY(-${tpY}px)`;
+      }
+
+      ctx.fillStyle = '#030407'; ctx.fillRect(0, 0, w, h);
+
+      if (activeEffect === 'blackout') { requestAnimationFrame(renderLoop); return; }
+      if (activeEffect === 'error') {
+        ctx.fillStyle = '#0c0d12'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#ff3b30'; ctx.font = `700 ${Math.floor(Math.min(w, h) * 0.04)}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center'; ctx.fillText('CAMERA DRIVER ERROR (0xA00F4244)', w/2, h/2 - 16);
+        ctx.fillStyle = '#94a3b8'; ctx.font = `500 ${Math.floor(Math.min(w, h) * 0.024)}px "Plus Jakarta Sans", sans-serif`;
+        ctx.fillText('Video device disconnected. Attempting hardware reset...', w/2, h/2 + 28);
+        requestAnimationFrame(renderLoop); return;
+      }
+      if (activeEffect === 'ghost' && hasGhostLoop) { ctx.drawImage(ghostVideo, 0, 0, w, h); requestAnimationFrame(renderLoop); return; }
+
+      const primary = getActiveCam();
+      if (!primary) {
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.font = `500 ${Math.floor(Math.min(w, h) * 0.025)}px "Plus Jakarta Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('Tap QR icon below to link Phones, Screen Share or Local Cam', w/2, h/2);
+        requestAnimationFrame(renderLoop); return;
+      }
+
+      const ringBoost = ringOn ? 14 : 0;
+      const filterCss = `${FILTERS[activeFilter].css} brightness(${color.b + ringBoost}%) contrast(${color.c}%) saturate(${color.s}%)`.trim();
+      ctx.save();
+      ctx.filter = filterCss;
+
+      const others = cameras.filter(c => c.id !== primary.id);
+
+      // 1. FREEZE / LAG
+      if (activeEffect === 'freeze') {
+        ctx.drawImage(freezeCanvas, 0, 0, w, h);
+        ctx.restore();
+      } else if (activeEffect === 'lag') {
+        if (ts - lastLagTs > lagDelay) { drawCam(freezeCtx, primary, 0, 0, w, h, null, true); lastLagTs = ts; lagDelay = 420 + Math.random() * 900; }
+        ctx.drawImage(freezeCanvas, 0, 0, w, h);
+        ctx.restore();
+        ctx.save();
+        const bw = Math.min(w * 0.5, 330), bh = 52;
+        ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.beginPath(); ctx.roundRect(w/2 - bw/2, h/2 - bh/2, bw, bh, 14); ctx.fill();
+        ctx.fillStyle = '#ffd60a'; ctx.font = `600 19px "Plus Jakarta Sans", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText((panicActive ? 'Poor Connection... ' : 'Reconnecting') + '.'.repeat(Math.floor(ts / 360) % 4), w/2, h/2);
+        ctx.restore();
+      }
+      // 2. THANOS 9K DUST STATE MACHINE
+      else if (snapState === 'dissolving') {
+        ctx.drawImage(emptyBgCanvas, 0, 0, w, h);
+        const alive = renderDustDissolve(ts - snapStart);
+        ctx.drawImage(dustCanvas, 0, 0, w, h);
+        ctx.restore();
+        if (alive === 0) { snapState = 'vanished'; setTopStatus('INVISIBLE', 'ai'); syncEffectButtons(); }
+      } else if (snapState === 'vanished') {
+        if (latestMask) {
+          drawCam(ctx, primary, 0, 0, w, h);
+          personCtx.clearRect(0, 0, w, h); drawCam(personCtx, primary, 0, 0, w, h, latestMask);
+          personCtx.globalCompositeOperation = 'source-in'; personCtx.drawImage(emptyBgCanvas, 0, 0, w, h);
+          personCtx.globalCompositeOperation = 'source-over'; ctx.drawImage(personCanvas, 0, 0, w, h);
+        } else ctx.drawImage(emptyBgCanvas, 0, 0, w, h);
+        ctx.restore();
+      } else if (snapState === 'reassembling') {
+        ctx.drawImage(emptyBgCanvas, 0, 0, w, h);
+        const done = renderDustReassemble(ts - snapStart);
+        ctx.drawImage(dustCanvas, 0, 0, w, h);
+        ctx.restore();
+        if (done) { snapState = 'visible'; setTopStatus('LIVE', 'live'); syncEffectButtons(); }
+      }
+      // 3. LOOM MODE (SCREEN BACKGROUND + AI BODY CUTOUT)
+      else if (layout === 'loom') {
+        const scr = cameras.find(c => c.type === 'screen') || primary;
+        const personCam = cameras.find(c => c.id !== scr.id) || primary;
+        drawCam(ctx, scr, 0, 0, w, h);
+        const pw = w * pipRect.w, ph = pw * 0.72, px = w * pipRect.x, py = h * pipRect.y;
+        if (latestMask && personCam !== scr) {
+          personCtx.clearRect(0, 0, w, h);
+          drawCam(personCtx, personCam, px, py, pw, ph, latestMask);
+          personCtx.globalCompositeOperation = 'source-in';
+          drawCam(personCtx, personCam, px, py, pw, ph);
+          personCtx.globalCompositeOperation = 'source-over';
+          ctx.drawImage(personCanvas, 0, 0, w, h);
+        } else if (personCam !== scr) {
+          ctx.save(); ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 18); ctx.clip();
+          drawCam(ctx, personCam, px, py, pw, ph); ctx.restore();
+        }
+        ctx.restore();
+      }
+      // 4. AI BODY MODES (CLOAK, HOLOGRAM, ROOM BLUR, DARK STUDIO)
+      else if (layout === 'single' && latestMask && ['cloak', 'holo', 'bgblur', 'bgdark'].includes(activeEffect)) {
+        if (activeEffect === 'cloak') {
+          drawCam(ctx, primary, 0, 0, w, h, null, true);
+          blurCtx.save(); blurCtx.filter = 'blur(30px) brightness(112%)'; drawCam(blurCtx, primary, 0, 0, w, h, null, true); blurCtx.restore();
+          personCtx.clearRect(0, 0, w, h); drawCam(personCtx, primary, 0, 0, w, h, latestMask, true);
+          personCtx.globalCompositeOperation = 'source-in'; personCtx.drawImage(blurCanvas, 0, 0, w, h);
+          personCtx.globalCompositeOperation = 'source-over'; ctx.drawImage(personCanvas, 0, 0, w, h);
+        } else if (activeEffect === 'holo') {
+          ctx.fillStyle = '#040812'; ctx.fillRect(0, 0, w, h);
+          personCtx.clearRect(0, 0, w, h); drawCam(personCtx, primary, 0, 0, w, h, latestMask, true);
+          personCtx.globalCompositeOperation = 'source-in'; drawCam(personCtx, primary, 0, 0, w, h, null, true);
+          personCtx.globalCompositeOperation = 'source-over';
+          ctx.save(); ctx.filter = 'hue-rotate(175deg) saturate(2.3) brightness(1.15)'; ctx.globalAlpha = 0.85;
+          ctx.drawImage(personCanvas, 0, 0, w, h); ctx.restore();
+          ctx.fillStyle = 'rgba(100,210,255,0.14)'; for (let y = (ts * 0.05) % 10; y < h; y += 10) ctx.fillRect(0, y, w, 2);
+        } else {
+          if (activeEffect === 'bgblur') { ctx.save(); ctx.filter = `blur(22px) ${filterCss}`; drawCam(ctx, primary, 0, 0, w, h, null, true); ctx.restore(); }
+          else { const g = ctx.createRadialGradient(w/2, h/2, 60, w/2, h/2, Math.max(w, h)*0.7); g.addColorStop(0, '#1e2234'); g.addColorStop(1, '#040509'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
+          personCtx.clearRect(0, 0, w, h); drawCam(personCtx, primary, 0, 0, w, h, latestMask, true);
+          personCtx.globalCompositeOperation = 'source-in'; drawCam(personCtx, primary, 0, 0, w, h, null, true);
+          personCtx.globalCompositeOperation = 'source-over'; ctx.drawImage(personCanvas, 0, 0, w, h);
+        }
+        ctx.restore();
+      }
+      // 5. OBS MULTI-CAM LAYOUTS (SPLIT / GRID / PIP / SINGLE)
+      else if (layout === 'split' && others.length > 0) {
+        if (w >= h) { drawCam(ctx, primary, 0, 0, w/2, h); drawCam(ctx, others[0], w/2, 0, w/2, h); }
+        else { drawCam(ctx, primary, 0, 0, w, h/2); drawCam(ctx, others[0], 0, h/2, w, h/2); }
+        ctx.restore();
+      } else if (layout === 'grid' && cameras.length >= 2) {
+        const list = [primary, ...others].slice(0, 6);
+        const cols = list.length <= 2 ? (w >= h ? 2 : 1) : (list.length <= 4 ? 2 : (w >= h ? 3 : 2));
+        const rows = Math.ceil(list.length / cols), cw = w / cols, ch = h / rows;
+        list.forEach((c, i) => drawCam(ctx, c, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch));
+        ctx.restore();
+      } else {
+        drawCam(ctx, primary, 0, 0, w, h, null, true);
+        if (layout === 'pip' && others.length > 0) {
+          const pw = w * pipRect.w, ph = pw * (h > w ? 1.35 : 0.62), px = w * pipRect.x, py = h * pipRect.y;
+          ctx.save(); ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 18); ctx.clip();
+          drawCam(ctx, others[0], px, py, pw, ph); ctx.restore();
+          ctx.strokeStyle = pipRect.dragging ? '#fff' : 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 18); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // SMOOTH FADE TRANSITION ON OBS CUT
+      if (fadeAlpha > 0.02) {
+        ctx.save(); ctx.globalAlpha = fadeAlpha; ctx.drawImage(prevSceneCanvas, 0, 0, w, h); ctx.restore();
+        fadeAlpha -= 0.075;
+      }
+
+      // CUSTOM EXPRESSION MEME POPUP (ZERO DISTORTION, TRACKS HEAD)
+      if (memeAiOn && activeExpr && memeImages[activeExpr]) {
+        const img = memeImages[activeExpr];
+        const ratio = img.naturalWidth / Math.max(1, img.naturalHeight);
+        const mw = Math.min(w, h) * 0.28, mh = mw / ratio;
+        const anchorX = faceCenter.valid ? faceCenter.x * w + mw * 0.55 : w * 0.72;
+        const anchorY = faceCenter.valid ? faceCenter.y * h - mh * 0.65 : h * 0.22;
+        const fx = Math.max(16, Math.min(w - mw - 16, anchorX));
+        const fy = Math.max(16, Math.min(h - mh - 16, anchorY));
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 24;
+        ctx.beginPath(); ctx.roundRect(fx, fy, mw, mh, 16); ctx.clip();
+        ctx.drawImage(img, fx, fy, mw, mh);
+        ctx.restore();
+      }
+
+      // 144P POTATO PIXELATION
+      if (overlays.potato) {
+        const pw = Math.max(36, Math.floor(w * 0.045)), ph = Math.max(24, Math.floor(h * 0.045));
+        tinyCanvas.width = pw; tinyCanvas.height = ph;
+        tinyCtx.drawImage(canvas, 0, 0, pw, ph);
+        ctx.imageSmoothingEnabled = false; ctx.drawImage(tinyCanvas, 0, 0, pw, ph, 0, 0, w, h);
+        ctx.imageSmoothingEnabled = true;
+      }
+
+      // CRACKED GLASS OVERLAY
+      if (overlays.crack) drawCrackOverlay(ctx, w, h);
+
+      // LIVE MRBEAST-STYLE CAPTIONS
+      if (captionsOn && liveCaptionText) {
+        ctx.save();
+        const fs = Math.floor(Math.min(w, h) * 0.048);
+        ctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`;
+        ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(6, fs * 0.16); ctx.strokeStyle = '#000';
+        ctx.fillStyle = '#ffd60a';
+        const cy = h - Math.floor(h * 0.16);
+        ctx.strokeText(liveCaptionText.slice(-52), w / 2, cy);
+        ctx.fillText(liveCaptionText.slice(-52), w / 2, cy);
+        ctx.restore();
+      }
+
+      // BROADCAST LOWER-THIRD
+      if (ltOn) {
+        const name = document.getElementById('ltName').value || 'Speaker';
+        const role = document.getElementById('ltRole').value || '';
+        const pad = Math.floor(Math.min(w, h) * 0.04), bh = Math.floor(Math.min(w, h) * 0.11);
+        const bw = Math.min(w * 0.65, Math.max(300, name.length * 18 + 90));
+        const bx = pad, by = h - bh - pad * 2.2;
+        ctx.save();
+        ctx.fillStyle = 'rgba(12, 14, 22, 0.78)'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 14); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillRect(bx, by + 12, 4, bh - 24);
+        ctx.font = `700 ${Math.floor(bh * 0.34)}px "Plus Jakarta Sans", sans-serif`;
+        ctx.textAlign = 'left'; ctx.fillText(name, bx + 20, by + bh * 0.46);
+        ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = `500 ${Math.floor(bh * 0.22)}px "JetBrains Mono", monospace`;
+        ctx.fillText(role, bx + 20, by + bh * 0.78);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(renderLoop);
     }
   </script>
 </body>
